@@ -1,0 +1,20 @@
+// Server helpers shared by the API routes: call the AI if available,
+// and fall back to rules-only on any failure.
+import type { AiExtraction } from "./types";
+import { aiAvailable, extractWithAI } from "./llm";
+
+export async function tryAI(text: string, kind: "request" | "reply"): Promise<{ ai: AiExtraction | null; warnings: string[] }> {
+  if (!aiAvailable()) {
+    return { ai: null, warnings: ["Rules-only mode: no AI key is set. Results come from BriefReady’s built-in rules."] };
+  }
+  try {
+    return { ai: await extractWithAI(text, kind), warnings: [] };
+  } catch (e) {
+    const why = e instanceof Error && e.name === "AbortError" ? "the AI took too long" : "the AI service was unavailable";
+    return { ai: null, warnings: [`Rules-only mode: ${why}, so results come from BriefReady’s built-in rules.`] };
+  }
+}
+
+export function clientIp(req: Request): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
+}

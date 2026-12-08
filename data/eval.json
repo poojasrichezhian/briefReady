@@ -1,0 +1,88 @@
+[
+  {
+    "id": "e01",
+    "text": "Build a modern website quickly.",
+    "confirmed": ["deliverable"],
+    "vague": ["modern", "quickly"],
+    "missing": ["pages", "features", "content", "budget", "hosting", "revisions", "done"]
+  },
+  {
+    "id": "e02",
+    "text": "We need a 6 page website for our dental clinic: home, services, doctors, gallery, appointments and contact. Patients should book appointments online. Budget ₹35,000. Launch by 10th March. We will provide photos and text.",
+    "confirmed": ["deliverable", "pages", "features", "budget", "deadline", "content"],
+    "vague": [],
+    "missing": ["design", "hosting", "revisions", "done"]
+  },
+  {
+    "id": "e03",
+    "text": "Need an Android app for my tiffin service. Customers order daily meals and pay through UPI. Push notifications for delivery. Want it within 3 weeks. Budget is tight.",
+    "confirmed": ["deliverable", "platform", "features", "deadline"],
+    "vague": ["budget is tight"],
+    "missing": ["pages", "content", "design", "done"]
+  },
+  {
+    "id": "e04",
+    "text": "Logo for my cafe 'Bean There'. Something minimal and classy, brown and beige colours. PNG and SVG. Rs 4000, 2 revisions.",
+    "confirmed": ["deliverable", "design", "formats", "budget", "revisions"],
+    "vague": ["minimal", "classy"],
+    "missing": ["deadline", "done"]
+  },
+  {
+    "id": "e05",
+    "text": "Hi, I want a simple online store for my handmade jewellery with cart, Razorpay payments, order tracking and an admin panel. Need it ASAP.",
+    "confirmed": ["deliverable", "features"],
+    "vague": ["simple", "ASAP"],
+    "missing": ["pages", "content", "budget", "hosting", "platform", "done"],
+    "conflicts": 2
+  },
+  {
+    "id": "e06",
+    "text": "Need a 60 second promo video for Instagram reels, vertical 9:16. We will send the footage. Deliver by 5th April. Budget 8k. 2 rounds of changes.",
+    "confirmed": ["deliverable", "length", "formats", "content", "deadline", "budget", "revisions"],
+    "vague": [],
+    "missing": ["design"]
+  },
+  {
+    "id": "e07",
+    "text": "Bhai ek website banana hai coaching classes ke liye, 4 pages chahiye - home, courses, results aur contact. Contact form bhi chahiye. Jaldi chahiye, budget 15k hai. Content hum de denge.",
+    "confirmed": ["deliverable", "pages", "features", "budget", "content"],
+    "vague": ["Jaldi"],
+    "missing": ["design", "hosting", "revisions", "done"]
+  },
+  {
+    "id": "e08",
+    "text": "Portfolio website for a photographer. Should look premium and eye-catching, similar to Squarespace templates. Gallery and contact form. I already have a domain on GoDaddy.",
+    "confirmed": ["deliverable", "features", "design", "hosting"],
+    "vague": ["premium", "eye-catching"],
+    "missing": ["pages", "content", "deadline", "budget", "revisions", "done"]
+  },
+  {
+    "id": "e09",
+    "text": "We need a website with a blog, newsletter, search and user accounts, all within 5 days. No payments needed.",
+    "confirmed": ["deliverable", "features", "deadline"],
+    "vague": [],
+    "missing": ["pages", "content", "design", "budget", "hosting", "revisions", "done"],
+    "conflicts": 1
+  },
+  {
+    "id": "e10",
+    "text": "Make our restaurant site user-friendly and fast. Menu page, reservations and Google map. Tamil and English.",
+    "confirmed": ["deliverable", "pages", "features"],
+    "vague": ["user-friendly", "fast"],
+    "missing": ["content", "design", "deadline", "budget", "hosting", "revisions", "done"]
+  },
+  {
+    "id": "e11",
+    "text": "Need a landing page for our webinar on 20th Feb. Registration form, countdown, speaker bios. You should write the copy. Budget $300.",
+    "confirmed": ["deliverable", "deadline", "budget", "content"],
+    "vague": [],
+    "missing": ["pages", "design", "hosting", "revisions", "done"]
+  },
+  {
+    "id": "e12",
+    "text": "Need some pages for my startup, nothing fancy, affordable please. Also chatbot etc.",
+    "confirmed": ["features"],
+    "vague": ["some pages", "fancy", "affordable", "etc"],
+    "missing": ["deliverable", "content", "deadline", "done"]
+  }
+]
