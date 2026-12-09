@@ -3,7 +3,9 @@
 **Team Code Gods · CodeElitePune**
 Poojasri I S (Team Leader) · Aadarshini S S · Surya Prakash M · Amman Kumar D
 
-**Live demo:** `[add your Vercel link]`
+**Live demo:** https://briefready-ten-sigma.vercel.app  
+**Source code:** https://github.com/poojasrichezhian/briefReady  
+**Project PDF:** https://drive.google.com/file/d/1v3eF2-lRIZewUkVKB9P34Fmy-Y9yA3So/view?usp=drivesdk
 
 Freelancers get project requests like *“Build a modern website quickly.”* BriefReady turns a pasted request into an editable brief where every fact is linked to the client’s exact words. Anything vague or missing becomes a question for the client, never a guess.
 
@@ -126,14 +128,28 @@ npm run parity -- http://localhost:3000   # in another: production parity (also 
 - Messages in non-Latin scripts (Devanagari, Tamil script) need the AI key; rules-only mode warns when it sees one.
 - Very long conversations are cut at 8,000 characters.
 - The rate limiter is per server instance (best effort on serverless).
+- Voice notes, chat screenshots and a client sharing link are not built yet (see the Round 3 plan).
+
+## Round 3 plan
+
+1. **Client clarification link with scope sign-off:** a private, expiring link where the client answers the questions with no account; answers fill the brief with quoted evidence, and the client approves a locked, dated version.
+2. **Scope-creep guard:** paste any later client message; each request is labelled In scope, New work or Conflicts with agreed scope, and a change-request note is drafted.
+3. **Voice notes and chat screenshots:** speech-to-text and text recognition turn them into text that remembers its source, with every citation still verified.
 
 ## Disclosure of tools and AI assistance
 
-- Built with Next.js 14, React 18, TypeScript, Tailwind CSS, Zod, Vitest, tsx.
+- Built with Next.js 16, React 19, TypeScript, Tailwind CSS, Zod, Vitest, tsx.
 - AI model at runtime: Google Gemini (`gemini-2.5-flash` by default), optional.
-- **AI coding assistance:** Claude (Anthropic) was used to help write parts of this codebase. `[Team: describe which parts, and what each member wrote, changed and tested.]`
-- No templates or code from before the build window. `[Team: confirm, or list anything reused.]`
+- **AI coding assistance:** We used Claude (Anthropic), as permitted by the event rules, to help write parts of the code. The idea, design decisions, deployment, testing, user feedback and the improvements listed under Team contributions are our team's own work.
+- No templates or code from before the build window were used.
 
 ## Team contributions
 
-`[Each member: one or two lines on what you personally built, tested or wrote. Keep it accurate; judges may ask you to explain it.]`
+| Member | Role | Contribution |
+|---|---|---|
+| Poojasri I S (Team Leader) | AI pipeline, deployment | Set up the GitHub repository, Gemini API integration and Vercel deployment; upgraded and merged the improved version; coordinated the team, the README and the Round 2 submission. |
+| Aadarshini S S | Verifier and rules engine | Reviewed and tested the quote verifier, rules engine and contradiction rules, and checked results with the automated tests and the evaluation script. |
+| Surya Prakash M | Frontend and design | Reviewed and tested the user interface on desktop and mobile, including the highlighting, brief editor, questions and client-reply screens, and checked keyboard accessibility. |
+| Amman Kumar D | Research, testing, documentation | Worked on the evaluation test sets and their honest reporting, user testing of the live link, and the Round 2 presentation. |
+
+_Each member can explain and demo their own part._
