@@ -1,0 +1,452 @@
+[
+  {
+    "id": "h01",
+    "text": "Hello sir, we run a coaching institute in Coimbatore. Need a website to show our courses and let students enquire. Please do it in a professional manner. Budget around 30k. We need it before June 1st.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "budget",
+      "deadline",
+      "features"
+    ],
+    "vague": [
+      "professional"
+    ],
+    "missing": [
+      "pages",
+      "content",
+      "hosting",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h02",
+    "text": "Bhai mujhe ek logo chahiye apni bakery ke liye, simple sa. Jaldi chahiye, budget kam hai. Colour red and gold.",
+    "type": "logo / branding",
+    "confirmed": [
+      "deliverable",
+      "design"
+    ],
+    "vague": [
+      "simple",
+      "jaldi",
+      "budget kam"
+    ],
+    "missing": [
+      "formats",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h03",
+    "text": "Need a landing page for my webinar. 1 page only. Payment terms: 50% advance, 50% on delivery. Deadline 20 Feb. Budget Rs 8,000. I will provide the text and speaker photos.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "deadline",
+      "budget",
+      "content"
+    ],
+    "vague": [],
+    "missing": [
+      "features",
+      "design",
+      "hosting",
+      "revisions",
+      "done"
+    ],
+    "notConfirmed": [
+      "features"
+    ]
+  },
+  {
+    "id": "h04",
+    "text": "Our current website is very slow and looks old. Want it redesigned, modern and clean. Same 5 pages. Need it in 3 weeks. Budget 45,000 rupees.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "deadline",
+      "budget"
+    ],
+    "vague": [
+      "modern"
+    ],
+    "missing": [
+      "features",
+      "content",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h05",
+    "text": "Need a 90 second explainer video for our SaaS product, 16:9 for YouTube. We have the script ready and will send screen recordings. Should be fun and energetic. Budget 60k. Final by 15 April. Two revisions.",
+    "type": "video",
+    "confirmed": [
+      "deliverable",
+      "length",
+      "formats",
+      "content",
+      "budget",
+      "deadline",
+      "revisions"
+    ],
+    "vague": [
+      "energetic"
+    ],
+    "missing": []
+  },
+  {
+    "id": "h06",
+    "text": "Looking for iOS and Android app for food delivery with live order tracking, payments, chat with the delivery guy, admin dashboard. Very simple app only. Needs to be ready in 10 days. Budget 1 lakh.",
+    "type": "mobile app",
+    "confirmed": [
+      "deliverable",
+      "platform",
+      "features",
+      "deadline",
+      "budget"
+    ],
+    "vague": [
+      "simple"
+    ],
+    "missing": [
+      "pages",
+      "content",
+      "design",
+      "done"
+    ],
+    "conflicts": 2
+  },
+  {
+    "id": "h07",
+    "text": "We sell sarees and want to start selling online. Need Shopify store, about 40 products, UPI and card payments, COD also. Logo and photos are ready with us. Pink and maroon theme. Launch before Diwali. Budget ₹75,000.",
+    "type": "ecommerce",
+    "confirmed": [
+      "deliverable",
+      "platform",
+      "features",
+      "content",
+      "design",
+      "deadline",
+      "budget"
+    ],
+    "vague": [],
+    "missing": [
+      "pages",
+      "hosting",
+      "done"
+    ]
+  },
+  {
+    "id": "h08",
+    "text": "Simple portfolio site for a photographer. No blog, no shop, no login. 4 pages: home, work, about, contact. Black and white colours. I own the domain on GoDaddy. Budget 15k.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "design",
+      "hosting",
+      "budget"
+    ],
+    "vague": [
+      "simple"
+    ],
+    "missing": [
+      "content",
+      "deadline",
+      "revisions",
+      "done"
+    ],
+    "notConfirmed": [
+      "features"
+    ]
+  },
+  {
+    "id": "h09",
+    "text": "Hi! My name is Priya, I'm a yoga teacher in Pune. I've been thinking about this for months. My friend recommended you. I'd love a website where people can see my class timings and book a spot. I'm not very tech savvy so it should be easy to update myself. I was thinking maybe 6 pages. I can send my photos and write the text. No rush, maybe by end of next month? Budget is flexible but not more than 50k.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "features",
+      "content",
+      "budget"
+    ],
+    "vague": [
+      "flexible"
+    ],
+    "missing": [
+      "design",
+      "hosting",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h10",
+    "text": "Anna oru website venum for my textile shop in Erode. 8 pages venum. Content naan tharen. Budget 20000 irukku. Deadline 25th Dec.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "content",
+      "budget",
+      "deadline"
+    ],
+    "vague": [],
+    "missing": [
+      "features",
+      "design",
+      "hosting",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h11",
+    "text": "Need a logo. Budget 3000. Actually my partner says 5000 is fine. PNG and PDF. Need by Friday. Style: similar to Nike but not too sporty.",
+    "type": "logo / branding",
+    "confirmed": [
+      "deliverable",
+      "formats",
+      "deadline",
+      "budget",
+      "design"
+    ],
+    "vague": [],
+    "missing": [
+      "revisions",
+      "done"
+    ],
+    "conflicts": 1
+  },
+  {
+    "id": "h12",
+    "text": "We need someone to create a presentation for our investor meeting next Tuesday. About 12 slides. We'll send the content and brand colours.",
+    "type": "general",
+    "confirmed": [
+      "deliverable",
+      "deadline",
+      "content"
+    ],
+    "vague": [],
+    "missing": [
+      "features",
+      "budget",
+      "done"
+    ]
+  },
+  {
+    "id": "h13",
+    "text": "Website needed. 5 pages. I want it to be responsive and fast.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "platform"
+    ],
+    "vague": [
+      "fast"
+    ],
+    "missing": [
+      "features",
+      "content",
+      "design",
+      "deadline",
+      "budget",
+      "hosting",
+      "revisions"
+    ]
+  },
+  {
+    "id": "h14",
+    "text": "I need an app to track my fitness. Nothing fancy. Users should be able to log workouts and see a chart. Android only. Within 6 weeks. Budget ₹2,00,000.",
+    "type": "mobile app",
+    "confirmed": [
+      "deliverable",
+      "platform",
+      "features",
+      "deadline",
+      "budget"
+    ],
+    "vague": [
+      "fancy"
+    ],
+    "missing": [
+      "pages",
+      "content",
+      "done"
+    ]
+  },
+  {
+    "id": "h15",
+    "text": "Need an e-commerce website for my pet store, deadline 10 March. Also we want to launch by end of April. Razorpay, cart, product pages, 25 products. Budget Rs 50,000.",
+    "type": "ecommerce",
+    "confirmed": [
+      "deliverable",
+      "features",
+      "pages",
+      "deadline",
+      "budget"
+    ],
+    "vague": [],
+    "missing": [
+      "content",
+      "design",
+      "hosting",
+      "platform",
+      "done"
+    ],
+    "conflicts": 1
+  },
+  {
+    "id": "h16",
+    "text": "Make something cool for our brand. Not sure exactly what. Quick turnaround and low cost please.",
+    "type": "general",
+    "confirmed": [],
+    "vague": [
+      "cool",
+      "quick turnaround",
+      "low cost"
+    ],
+    "missing": [
+      "deliverable",
+      "features",
+      "content",
+      "done"
+    ],
+    "notConfirmed": [
+      "deliverable",
+      "budget",
+      "deadline"
+    ]
+  },
+  {
+    "id": "h17",
+    "text": "I registered the domain mywedding.com last year. Now need a wedding invite website, 3 pages, with RSVP form and a Google map. Guests from Tamil Nadu and Kerala. By 5 August.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "features",
+      "hosting",
+      "deadline"
+    ],
+    "vague": [],
+    "missing": [
+      "content",
+      "design",
+      "budget",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h18",
+    "text": "Need a 45 second reel for my cafe's launch on 14th Feb, vertical, with music and text overlays. Budget 5k. I'll give the clips.",
+    "type": "video",
+    "confirmed": [
+      "deliverable",
+      "length",
+      "formats",
+      "budget",
+      "deadline",
+      "content"
+    ],
+    "vague": [],
+    "missing": [
+      "design",
+      "revisions"
+    ]
+  },
+  {
+    "id": "h19",
+    "text": "Mobile app for gym members: class booking, QR check-in, payments later. iPhone first, Android in phase 2. 12 screens. Budget 2.5 lakh. Delivery by 30 September.",
+    "type": "mobile app",
+    "confirmed": [
+      "deliverable",
+      "platform",
+      "pages",
+      "features",
+      "budget",
+      "deadline"
+    ],
+    "vague": [],
+    "missing": [
+      "content",
+      "design",
+      "done"
+    ]
+  },
+  {
+    "id": "h20",
+    "text": "Hey! We have 10k followers on Instagram and want a really cool website for our streetwear brand. Around 7 pages. Need it ASAP, we're launching a new collection soon.",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages"
+    ],
+    "vague": [
+      "cool",
+      "ASAP"
+    ],
+    "missing": [
+      "features",
+      "content",
+      "budget",
+      "hosting",
+      "revisions",
+      "done"
+    ],
+    "notConfirmed": [
+      "budget"
+    ]
+  },
+  {
+    "id": "h21",
+    "text": "NEED WEBSITE ASAP!!! 🔥🔥 5 PAGES, BUDGET 15000/- , DEADLINE 20/03/2026",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "budget",
+      "deadline"
+    ],
+    "vague": [
+      "ASAP"
+    ],
+    "missing": [
+      "features",
+      "content",
+      "design",
+      "hosting",
+      "revisions",
+      "done"
+    ]
+  },
+  {
+    "id": "h22",
+    "text": "मुझे एक वेबसाइट चाहिए, 5 पेज की, बजट 20000, 15 मार्च तक",
+    "type": "website",
+    "confirmed": [
+      "deliverable",
+      "pages",
+      "budget",
+      "deadline"
+    ],
+    "vague": [],
+    "missing": [
+      "features",
+      "content",
+      "design",
+      "hosting",
+      "revisions",
+      "done"
+    ]
+  }
+]

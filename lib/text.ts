@@ -142,3 +142,34 @@ export function isDeferred(text: string, end: number): boolean {
   const clause = after.split(/[.!?;\n]/)[0];
   return /^(?:\s*(?:and|,)\s*[\w\s/]{0,25}?)?\s*(?:can|could|will|may)\s+(?:come|be added|wait)\s+later|^[^,]{0,25}\b(?:in )?(?:phase 2|second phase|version 2|v2|later)\b/.test(clause);
 }
+
+/**
+ * Read an amount like "₹1.5 lakh", "30k", "Rs 25,000" or "20k-30k" into a
+ * number range in rupees/dollars (the currency is not converted). Returns null
+ * when no amount is found. Used to compare budgets, never to invent them.
+ */
+export function parseMoney(input: string): [number, number] | null {
+  const UNIT: Record<string, number> = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, cr: 1e7, crore: 1e7, crores: 1e7 };
+  const re = /(\d[\d,]*(?:\.\d+)?)\s*(lakhs?|lacs?|crores?|thousand|cr|k|l)?\b/gi;
+  const vals: number[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(input))) {
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    if (!Number.isFinite(n)) continue;
+    vals.push(n * (m[2] ? UNIT[m[2].toLowerCase()] : 1));
+  }
+  if (!vals.length) return null;
+  // A range like "20k-30k", "20-30k" or "₹20,000 to ₹30,000"
+  const U = "(?:lakhs?|lacs?|crores?|thousand|cr|k|l)";
+  const isRange = new RegExp(`^[^\\d]*\\d[\\d,.]*\\s*${U}?\\s*(?:-|–|—|to)\\s*(?:₹|rs\\.?|inr|\\$|usd)?\\s*\\d`, "i").test(input);
+  if (vals.length >= 2 && isRange) {
+    const lo = Math.min(vals[0], vals[1]);
+    const hi = Math.max(vals[0], vals[1]);
+    // "20-30k": the unit on the last number applies to the first when it has none
+    const unitOnLast = new RegExp(`(${U})\\s*$`, "i").exec(input.trim());
+    const firstHasUnit = new RegExp(`^[^\\d]*\\d[\\d,.]*\\s*${U}\\b`, "i").test(input);
+    if (unitOnLast && !firstHasUnit && vals[0] < 1000) return [vals[0] * UNIT[unitOnLast[1].toLowerCase()], hi];
+    return [lo, hi];
+  }
+  return [vals[0], vals[0]];
+}

@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run eval
+      - run: npm run build
+      # The deployed build must behave exactly like the source (regexes can be mangled by the compiler).
+      - name: Production parity
+        run: |
+          npm start -- -p 3000 &
+          for i in $(seq 1 30); do curl -sf localhost:3000 >/dev/null && break; sleep 1; done
+          npm run parity -- http://localhost:3000

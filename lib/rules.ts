@@ -16,30 +16,56 @@ interface Detector {
   label?: "confirmed" | "unclear";
   /** Allow "no X" to become an excluded item. */
   negatable?: boolean;
+  /** Return true to ignore a match because the surrounding words show it is not what it looks like. */
+  skipIf?: (text: string, start: number, end: number) => boolean;
 }
+
+/**
+ * Builds a regex alternation at runtime. Do NOT replace these with plain string constants: the production
+ * compiler folds constants into the template literals below and corrupts the escapes (\\b becomes a literal
+ * backslash), so "5 pages" matched in tests but never in the deployed app. scripts/parity.ts guards this.
+ */
+const alt = (...parts: string[]) => "(?:" + parts.join("|") + ")";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
-const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?";
-const NUMWORD = "(?:\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)";
-const COLOUR = "(?:red|blue|green|black|white|yellow|orange|purple|pink|gold|golden|grey|gray|navy|maroon|teal|beige|brown)";
+// Money: "₹1.5 lakh", "Rs 25,000", "30k". "lakh" comes before "l" so "1.5 lakh" is never cut short.
+const CUR = alt("₹", "\\brs\\.?", "\\binr", "\\$", "\\busd");
+const AMT = "\\d[\\d,]*(?:\\.\\d+)?(?:\\s*" + alt("lakhs?", "lacs?", "crores?", "thousand", "k", "l") + "\\b)?";
 
-const FEATURES: [RegExp, string][] = [
-  [/\b(log ?in|sign ?in|sign ?up|register|registration|user accounts?|authentication|otp login)\b/gi, "User login / accounts"],
-  [/\b(online payments?|payment gateway|payments?|razorpay|stripe|paytm|upi|checkout)\b/gi, "Online payments"],
+const MONTH =
+  alt("jan(?:uary)?", "feb(?:ruary)?", "mar(?:ch)?", "apr(?:il)?", "may", "june?", "july?", "aug(?:ust)?", "sept?(?:ember)?", "oct(?:ober)?", "nov(?:ember)?", "dec(?:ember)?") + "\\.?";
+const MONTH_FULL = alt("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december");
+const NUMWORD = alt("\\d{1,3}", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "fifteen", "twenty");
+const COLOUR = alt("red", "blue", "green", "black", "white", "yellow", "orange", "purple", "pink", "gold", "golden", "grey", "gray", "navy", "maroon", "teal", "beige", "brown");
+
+type Skip = (text: string, start: number, end: number) => boolean;
+const around = (t: string, a: number, b: number, w = 30) => ({ before: t.slice(Math.max(0, a - w), a).toLowerCase(), after: t.slice(b, b + w).toLowerCase() });
+/** "payment terms: 50% advance" is how the freelancer is paid, not a payment feature of the product. */
+const skipPaymentTerms: Skip = (t, a, b) => {
+  const { before, after } = around(t, a, b);
+  return /\b(advance|upfront|milestones?|installments?|terms|balance|deposit|\d+\s*%)\b/.test(before + after) || /^\s*[:=-]/.test(after);
+};
+/** "Tamil Nadu" is a place, not a request for a Tamil version of the site. */
+const skipPlaceName: Skip = (t, _a, b) => /^\s+nadu\b/i.test(t.slice(b, b + 8));
+
+const FEATURES: [RegExp, string, Skip?][] = [
+  [/\b(log ?in|sign ?in|sign ?up(?!\s+form)|register(?!\s+(?:for|now|form))|registration(?!\s+form)|user accounts?|authentication|otp login)\b/gi, "User login / accounts"],
+  [/\b((?:registration|sign-?up|rsvp|admission|enrol?lment|application) forms?)\b/gi, "Registration / sign-up form"],
+  [/\b(online payments?|payment gateway|payments?|razorpay|stripe|paytm|upi|checkout)\b/gi, "Online payments", skipPaymentTerms],
   [/\b(add to cart|shopping cart|cart)\b/gi, "Shopping cart"],
   [/\b(blogs?)\b/gi, "Blog"],
   [/\b(contact form|enquiry form|inquiry form|lead form|feedback form)\b/gi, "Contact / enquiry form"],
   [/\b(online booking|booking|book (?:a |an |their |classes|appointments?|slots?|tables?|sessions?)|appointments?|reservations?|schedule a call|slot booking)\b/gi, "Booking / appointments"],
   [/\b(admin panel|admin dashboard|admin|cms|content management|update (?:the )?(?:content|products|prices) (?:myself|ourselves))\b/gi, "Admin panel / content editing"],
-  [/\b(search bar|search)\b/gi, "Search"],
-  [/\b(live chat|chatbot|chat)\b/gi, "Chat"],
+  [/\b(search (?:bar|box|feature|function(?:ality)?|option|filters?)|searchable|(?:to|can|should|able to) search|filters? and search)\b/gi, "Search"],
+  [/\b(live chat|chat ?bot|chat (?:widget|support|feature|option|box|system)|in-app chat|chat with (?:the )?(?:customers|users|clients|doctors|sellers|vendors|students|teachers|support|agents))\b/gi, "Chat"],
   [/\b(whatsapp (?:button|chat|integration|link|order(?:ing)?))\b/gi, "WhatsApp button"],
   [/\b(push notifications?|notifications?|email alerts?|sms alerts?|sms)\b/gi, "Notifications"],
-  [/\b(multi-?lingual|multi-?language|multiple languages|tamil|hindi|marathi|kannada|telugu|malayalam|bengali)\b/gi, "Language support"],
+  [/\b(multi-?lingual|multi-?language|multiple languages|tamil|hindi|marathi|kannada|telugu|malayalam|bengali)\b/gi, "Language support", skipPlaceName],
   [/\b(photo gallery|image gallery|gallery)\b/gi, "Gallery"],
-  [/\b(google maps?|map)\b/gi, "Map / location"],
+  [/\b(google maps?|(?:location|store) (?:map|locator)|(?:embed(?:ded)?|show(?:ing)?|add|with|include)\s+(?:a\s+|the\s+|our\s+)?(?:location\s+)?map|map (?:embed|integration))\b/gi, "Map / location"],
   [/\b(reviews?|ratings?|testimonials?)\b/gi, "Reviews / testimonials"],
   [/\b(newsletter|email subscription)\b/gi, "Newsletter"],
   [/\b(google analytics|analytics)\b/gi, "Analytics"],
@@ -61,6 +87,12 @@ const DETECTORS: Detector[] = [
     re: /\b(e-?commerce (?:website|site|store|app)|online (?:store|shop)|landing page|portfolio (?:website|site)|web ?app|website|web ?site|site|mobile app|android app|ios app|app|logo|brand identity|dashboard|portal|chatbot|brochure|flyer|poster|business card|visiting card|explainer video|promo(?:tional)? video|video|reels?|presentation|mockups?|wireframes?|ui design)\b/gi,
     title: (m) => `Deliverable: ${clean(m[1]).toLowerCase()}`,
     reason: "The request names this deliverable.",
+    // "Our site search is slow" describes an existing site, it is not a request to build one.
+    skipIf: (t, a, b) => {
+      if (t.slice(a, b).toLowerCase() !== "site") return false;
+      const { before, after } = around(t, a, b, 14);
+      return /\b(our|my|your|this|existing|current|old|the)\s+$/.test(before) || /^\s+(search|speed|is|has|was|traffic|visitors|loads?|loading|crash\w*|down|url|link)\b/.test(after);
+    },
   },
   {
     field: "pages",
@@ -75,18 +107,19 @@ const DETECTORS: Detector[] = [
     reason: "This page is named in the request.",
   },
   ...FEATURES.map(
-    ([re, name]): Detector => ({
+    ([re, name, skipIf]): Detector => ({
       field: "features",
       re,
       title: () => name,
       reason: "This feature is named in the request.",
       negatable: true,
+      skipIf,
     }),
   ),
   {
     field: "deadline",
     re: new RegExp(
-      `\\b(?:(?:by|before|on|till|until)\\s+)?(\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}(?:\\s+\\d{4})?|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4})\\b`,
+      `\\b(?:(?:by|before|on|till|until)\\s+)?(\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}(?:\\s+\\d{4})?|\\b${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4})\\b`,
       "gi",
     ),
     title: (m) => `Deadline: ${clean(m[0])}`,
@@ -94,13 +127,30 @@ const DETECTORS: Detector[] = [
   },
   {
     field: "deadline",
-    re: /\b(?:by|before|within|in|under|till|until)\s+(?:the\s+)?(?:(?:\d+|one|two|three|four|five|six|seven|eight|ten|a|an)\s+(?:days?|weeks?|months?)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next (?:week|month)|this (?:week|month)|(?:the\s+)?end of (?:the |this |next )?(?:week|month)|diwali|pongal|onam|new year|christmas|eid)\b|\b(?:next|this) (?:week|month)\b/gi,
+    re: new RegExp(`\\b(?:by|before|till|until)\\s+(?:the\\s+)?(?:(?:end|start|beginning|middle) of\\s+|mid[- ]|early\\s+|late\\s+)?(?:the\\s+)?${MONTH_FULL}\\b(?!\\s+\\d)`, "gi"),
+    title: (m) => `Deadline: ${clean(m[0])}`,
+    reason: "A month is stated.",
+  },
+  {
+    field: "deadline",
+    re: /\b(?:by|before|within|in|under|till|until)\s+(?:the\s+)?(?:(?:\d+|one|two|three|four|five|six|seven|eight|ten|a|an)\s+(?:days?|weeks?|months?)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next (?:week|month)|this (?:week|month)|(?:the\s+)?end of (?:the |this |next )?(?:week|month)|diwali|pongal|onam|new year|christmas|eid)\b|\b(?:next|this|coming) (?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,
     title: (m) => `Deadline: ${clean(m[0])}`,
     reason: "A time frame is stated.",
   },
   {
+    // A range such as "20k-30k" or "₹20,000 to ₹30,000" is ONE budget, not two.
     field: "budget",
-    re: /(?:₹|\brs\.?|\binr|\$|\busd)\s*\d[\d,]*(?:\.\d+)?\s*(?:k|l|lakhs?|thousand)?\b|\b\d[\d,]*(?:\.\d+)?\s*(?:k|lakhs?|thousand)?\s*(?:rupees|rs\b|inr\b|usd\b|dollars)|\bbudget\s+(?:is\s+|of\s+|around\s+|approx(?:imately)?\s+|:\s*)?(?:₹|rs\.?\s*|inr\s*|\$)?\s*\d[\d,]*\s*(?:k|lakhs?|thousand)?\b/gi,
+    re: new RegExp(`(?:${CUR})?\\s*${AMT}\\s*(?:-|–|—|to)\\s*(?:${CUR})?\\s*${AMT}`, "gi"),
+    title: (m) => `Budget: ${clean(m[0]).replace(/^[,.\s]+|[,.\s]+$/g, "")}`,
+    reason: "A budget range is stated.",
+    skipIf: (t, a, b) => !/\b(?:budget|rs\.?|inr|usd|rupees|lakhs?|lacs?|k|thousand)\b|[₹$]/i.test(t.slice(Math.max(0, a - 20), b + 12)),
+  },
+  {
+    field: "budget",
+    re: new RegExp(
+      `(?:${CUR})\\s*${AMT}|${AMT}\\s*(?:rupees|rs\\b|inr\\b|usd\\b|dollars)|\\bbudget\\s+(?:is\\s+|of\\s+|around\\s+|approx(?:imately)?\\s+|:\\s*)?(?:${CUR})?\\s*${AMT}|\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?)\\b(?!\\s*(?:followers|users|subscribers|views|visitors|downloads|likes|customers|products|items))`,
+      "gi",
+    ),
     title: (m) => `Budget: ${clean(m[0]).replace(/^budget\s+(?:is\s+|of\s+|around\s+|approx(?:imately)?\s+|:\s*)?/i, "").replace(/[,.\s]+$/, "")}`,
     reason: "An amount is stated.",
   },
@@ -112,9 +162,21 @@ const DETECTORS: Detector[] = [
   },
   {
     field: "content",
-    re: /\b(?:i|we)\s+(?:already\s+)?(?:have|got)\s+(?:the\s+|all\s+(?:the\s+)?|our\s+|my\s+)?(?:content|text|images|photos|pictures|logo|product (?:details|photos|images)|copy)\b/gi,
+    re: /\b(?:i|we)\s+(?:already\s+)?(?:have|got)\s+(?:the\s+|all\s+(?:the\s+)?|our\s+|my\s+)?(?:content|text|images|photos|pictures|logo|script|footage|clips|videos?|assets|material|product (?:details|photos|images)|copy)\b(?:\s+(?:ready|prepared|written))?/gi,
     title: (m) => `Client already has: ${clean(m[0].replace(/^\s*(i|we)\s+(already\s+)?(have|got)\s+/i, ""))}`,
     reason: "The client says they already have this.",
+  },
+  {
+    field: "content",
+    re: /\b(?:content|text|images|photos|pictures|logo|script|clips|footage|assets)(?:\s*(?:,|and|&)\s*\w+)?\s+(?:is|are)\s+(?:already\s+)?ready(?:\s+with\s+(?:us|me))?\b/gi,
+    title: (m) => `Client already has: ${clean(m[0].replace(/\s+(?:is|are)\s+.*$/i, ""))}`,
+    reason: "The client says this is already prepared.",
+  },
+  {
+    field: "content",
+    re: /\b(?:we|i)\b[^.!?\n]{0,40}\band\s+will\s+(?:send|provide|share|give)\b[^.,!?\n]{0,60}/gi,
+    title: (m) => `Client will provide: ${clean(m[0].replace(/^.*?\bwill\s+\w+\s*/i, "")) || "content"}`,
+    reason: "The client says they will supply this.",
   },
   {
     field: "content",
@@ -137,7 +199,7 @@ const DETECTORS: Detector[] = [
   },
   {
     field: "hosting",
-    re: /\b(?:i|we)\s+(?:already\s+)?(?:have|own|bought|purchased)\s+(?:a\s+|the\s+|our\s+|my\s+)?(?:domain|hosting|server)\b[^.!?\n]{0,30}|\b(?:godaddy|hostinger|bluehost|namecheap|aws|vercel|netlify)\b/gi,
+    re: /\b(?:i|we)\s+(?:already\s+)?(?:have|own|bought|purchased|registered|booked|got)\s+(?:a\s+|the\s+|our\s+|my\s+)?(?:domain|hosting|server)\b[^.!?\n]{0,30}|\b(?:godaddy|hostinger|bluehost|namecheap|aws|vercel|netlify)\b/gi,
     title: (m) => `Domain / hosting: ${clean(m[0])}`,
     reason: "Domain or hosting is mentioned.",
   },
@@ -180,7 +242,7 @@ const DETECTORS: Detector[] = [
   },
   {
     field: "design",
-    re: new RegExp(`\\b${COLOUR}(?:\\s*(?:and|&|,)\\s*${COLOUR})*\\s+(?:colou?rs?|theme|palette)\\b|\\b(?:colou?rs?|theme)\\s*(?:should be|:|of|in)\\s*(?:our\\s+)?(?:brand\\s+)?${COLOUR}(?:\\s*(?:and|&|,)\\s*${COLOUR})*`, "gi"),
+    re: new RegExp(`\\b${COLOUR}(?:\\s*(?:and|&|,)\\s*${COLOUR})*\\s+(?:colou?rs?|theme|palette)\\b|\\bcolou?rs?\\s+(?:are\\s+)?${COLOUR}(?:\\s*(?:and|&|,)\\s*${COLOUR})*|\\b(?:colou?rs?|theme)\\s*(?:should be|:|of|in)\\s*(?:our\\s+)?(?:brand\\s+)?${COLOUR}(?:\\s*(?:and|&|,)\\s*${COLOUR})*`, "gi"),
     title: (m) => `Colours: ${clean(m[0]).replace(/^(?:colou?rs?|theme)\s*(?:should be|:|of|in)?\s*(?:our\s+)?(?:brand\s+)?/i, "")}`,
     reason: "Colours are stated.",
   },
@@ -198,6 +260,7 @@ export function runRules(text: string, type: ProjectType): Item[] {
   for (const d of DETECTORS) {
     if (d.when && !d.when(type)) continue;
     for (const { m, span } of matchAll(text, new RegExp(d.re.source, d.re.flags))) {
+      if (d.skipIf?.(text, span[0], span[1])) continue;
       const negated = d.negatable && isNegated(text, span[0]);
       const later = d.negatable && !negated && isDeferred(text, span[1]);
       const quote: string = negated
@@ -205,24 +268,54 @@ export function runRules(text: string, type: ProjectType): Item[] {
         : d.field === "content" || d.field === "hosting"
           ? text.slice(span[0], span[1]).trim()
           : contextQuote(text, span[0], span[1], 24).quote;
+      // "maybe by end of next month" is a wish, not a deadline
+      const hedged = d.field === "deadline" && !d.label && /\b(maybe|probably|perhaps|hopefully|ideally|if possible|try to|roughly)\s*$/i.test(text.slice(Math.max(0, span[0] - 24), span[0]));
       const title = negated ? `Not wanted: ${d.title(m).toLowerCase()}` : later ? `Later phase: ${d.title(m).toLowerCase()}` : d.title(m);
       items.push({
         id: uid("r"),
         field: d.field,
         title,
-        label: d.label ?? "confirmed",
+        label: hedged ? "unclear" : (d.label ?? "confirmed"),
         quote,
         // highlight the key phrase itself; the quote gives the context
         span: negated ? [Math.max(0, text.lastIndexOf(" ", Math.max(0, span[0] - 2)) + 1), span[1]] : span,
         spanIn: "request",
         source: "rules",
-        reason: negated ? "The request says this is not needed." : later ? "The client says this can come later." : d.reason,
+        reason: negated ? "The request says this is not needed." : later ? "The client says this can come later." : hedged ? "The client sounds unsure (“maybe”, “hopefully”), so this is not a fixed date." : d.reason,
         verified: true,
         excluded: negated || later || undefined,
       });
     }
   }
-  return dedupe(items);
+  return dedupe([...items, ...capabilityItems(text, items)]);
+}
+
+const ACTORS = "(?:users|customers|students|clients|visitors|members|patients|people|parents|guests|staff|teachers)";
+const CAPABILITY = new RegExp(
+  `\\b(?:${ACTORS}\\s+(?:should be able to|must be able to|will be able to|need to be able to|can)|(?:let|allow|enable)\\s+(?:the\\s+|our\\s+|my\\s+)?${ACTORS}(?:\\s+to)?)\\s+([^.,;!?\\n]{3,60})`,
+  "gi",
+);
+/** "Users should be able to log workouts": the client's own words become a feature, only if no named feature already covers them. */
+function capabilityItems(text: string, existing: Item[]): Item[] {
+  const out: Item[] = [];
+  for (const { m, span } of matchAll(text, CAPABILITY)) {
+    if (existing.some((i) => i.field === "features" && i.span && overlaps(i.span, span))) continue;
+    if (isNegated(text, span[0])) continue;
+    const what = clean(m[1]).replace(/\s+(?:and|or)$/i, "");
+    out.push({
+      id: uid("r"),
+      field: "features",
+      title: `Users can: ${what}`,
+      label: "confirmed",
+      quote: clean(m[0]),
+      span,
+      spanIn: "request",
+      source: "rules",
+      reason: "The client describes what users should be able to do.",
+      verified: true,
+    });
+  }
+  return out;
 }
 
 /** Remove duplicates: same title, or the same field at overlapping places (keep the longer quote). */

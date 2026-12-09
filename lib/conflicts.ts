@@ -1,7 +1,7 @@
 // Contradiction detection: pairs of statements that cannot both hold
 // without a decision from the client.
 import type { Conflict, Item, Span, VagueTerm } from "./types";
-import { uid } from "./text";
+import { parseMoney, uid } from "./text";
 import { valueOf } from "./brief";
 
 const COMPLEX = new Set([
@@ -60,7 +60,7 @@ function isShortDeadline(title: string): boolean {
   const m = t.match(/(\d+|one|two|three|four|five|six|seven|a|an)\s+(day|week)/);
   if (!m) return false;
   const n = m[1] === "a" || m[1] === "an" ? 1 : toNum(m[1]) ?? 99;
-  return m[2] === "day" ? n <= 7 : n <= 1;
+  return m[2] === "day" ? n <= 14 : n <= 2;
 }
 
 export function findConflicts(items: Item[], vague: VagueTerm[]): Conflict[] {
@@ -69,7 +69,7 @@ export function findConflicts(items: Item[], vague: VagueTerm[]): Conflict[] {
   const complex = confirmed.filter((i) => i.field === "features" && COMPLEX.has(i.title));
   const complexNames = [...new Set(complex.map((i) => i.title))];
   const pageCounts = confirmed
-    .filter((i) => i.field === "pages" && /^\S+ (pages?|screens?)$/i.test(i.title))
+    .filter((i) => i.field === "pages" && /^\S+ (pages?|screens?)$/i.test(i.title) && toNum(i.title.split(" ")[0]) !== null)
     .map((i) => ({ item: i, n: toNum(i.title.split(" ")[0]) ?? 0 }));
   const maxPages = Math.max(0, ...pageCounts.map((p) => p.n));
 
@@ -140,6 +140,32 @@ export function findConflicts(items: Item[], vague: VagueTerm[]): Conflict[] {
           friendly: `Which is the real deadline: ${distinct.map((d) => `“${valueOf(d.title)}”`).join(" or ")}?`,
         },
         covers: ["deadline"],
+      });
+    }
+  }
+
+  // 4b. two different budgets (only within the same round; ranges that overlap are not a conflict)
+  for (const round of [1, 2, 3, 4, 5]) {
+    const bs = confirmed
+      .filter((i) => i.field === "budget" && (i.round ?? 1) === round)
+      .map((i) => ({ item: i, range: parseMoney(valueOf(i.title)) }))
+      .filter((b): b is { item: Item; range: [number, number] } => b.range !== null);
+    const distinct: typeof bs = [];
+    for (const b of bs) {
+      if (!distinct.some((d) => d.range[0] <= b.range[1] && b.range[0] <= d.range[1])) distinct.push(b);
+    }
+    if (distinct.length >= 2) {
+      const names = distinct.map((d) => `“${valueOf(d.item.title)}”`);
+      out.push({
+        id: uid("c"),
+        message: `Two different budgets are mentioned: ${names.join(" and ")}.`,
+        spans: spansOf(distinct.map((d) => d.item)),
+        quotes: distinct.map((d) => d.item.quote || d.item.title),
+        question: {
+          formal: `You mentioned ${names.join(" and ")}. Which is the budget for this project?`,
+          friendly: `Which is your budget: ${names.join(" or ")}?`,
+        },
+        covers: ["budget"],
       });
     }
   }

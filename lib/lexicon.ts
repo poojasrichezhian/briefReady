@@ -16,7 +16,7 @@ const STYLE_Q: QuestionText = {
 
 export const VAGUE: VagueEntry[] = [
   {
-    pattern: /\b(modern|sleek|clean|attractive|beautiful|stylish|eye[- ]catching|good[- ]looking|fancy|trendy|classy|premium|professional[- ]looking|nice[- ]looking|cool|aesthetic|elegant|catchy|creative|unique)\b/gi,
+    pattern: /\b(modern|sleek|clean|attractive|beautiful|stylish|eye[- ]catching|good[- ]looking|fancy|trendy|classy|premium|professional[- ]looking|nice[- ]looking|cool|aesthetic|elegant|catchy|creative|unique|professional (?:manner|way|look|design|feel|finish|touch)|energetic|lively|vibrant|playful)\b/gi,
     field: "design",
     why: "Style words mean different things to different people.",
     question: STYLE_Q,
@@ -31,7 +31,7 @@ export const VAGUE: VagueEntry[] = [
     },
   },
   {
-    pattern: /\b(asap|a\.s\.a\.p|as soon as possible|at the earliest|quickly|urgent(?:ly)?|soon|immediately|right away|in no time|at the earliest|jaldi(?: se)?|turant|seekiram|seekkiram|vegama)\b/gi,
+    pattern: /\b(asap|a\.s\.a\.p|as soon as possible|at the earliest|as early as possible|(?:quick|fast) (?:turnaround|delivery)|quickly|urgent(?:ly)?|soon|immediately|right away|in no time|at the earliest|jaldi(?: se)?|turant|seekiram|seekkiram|vegama)\b/gi,
     field: "deadline",
     why: "No real date: “quickly” to one person is next week, to another it’s next month.",
     question: {
@@ -49,7 +49,7 @@ export const VAGUE: VagueEntry[] = [
     },
   },
   {
-    pattern: /\b(cheap|affordable|low[- ]budget|small budget|budget[- ]friendly|reasonable (?:price|cost|rate)|not too expensive|tight budget|budget is (?:tight|low|limited|small))\b/gi,
+    pattern: /\b(cheap|affordable|low[- ]budget|small budget|budget[- ]friendly|low[- ]cost|low price|budget kam(?: hai)?|kam budget|budget (?:is )?flexible|flexible budget|reasonable (?:price|cost|rate)|not too expensive|tight budget|budget is (?:tight|low|limited|small))\b/gi,
     field: "budget",
     why: "Says the budget matters but not what it is.",
     question: {

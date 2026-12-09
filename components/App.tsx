@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Analysis, Change, ReplyResult } from "@/lib/types";
 import { analyze, applyReply, MAX_CHARS } from "@/lib/engine";
 import { EXAMPLES } from "@/lib/examples";
+import { parseAnalysis } from "@/lib/schema";
 import HighlightedText, { type Mark } from "./HighlightedText";
 import { BriefPanel, QuestionsPanel, ReplyPanel, ReviewPanel } from "./panels";
 import { Button, ScoreBars, ScoreRing } from "./ui";
@@ -46,8 +47,9 @@ export default function App() {
       const raw = localStorage.getItem(STORE);
       if (raw) {
         const s = JSON.parse(raw) as Saved;
-        setText(s.text || "");
-        setAnalysis(s.analysis);
+        setText(typeof s.text === "string" ? s.text.slice(0, MAX_CHARS) : "");
+        // Saved data from an older version, or edited by hand, must never crash the page.
+        setAnalysis(s.analysis ? parseAnalysis(s.analysis) : null);
         setHistory(s.history || []);
         setExampleId(s.exampleId);
       }

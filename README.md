@@ -3,9 +3,7 @@
 **Team Code Gods · CodeElitePune**
 Poojasri I S (Team Leader) · Aadarshini S S · Surya Prakash M · Amman Kumar D
 
-**Live demo:** https://briefready-ten-sigma.vercel.app  
-**Source code:** https://github.com/poojasrichezhian/briefReady  
-**Project PDF:** https://drive.google.com/file/d/1BZnQ3DEPMlNcmdGMe_HJ7NcT-yfWvKSS/view
+**Live demo:** `[add your Vercel link]`
 
 Freelancers get project requests like *“Build a modern website quickly.”* BriefReady turns a pasted request into an editable brief where every fact is linked to the client’s exact words. Anything vague or missing becomes a question for the client, never a guess.
 
@@ -56,6 +54,8 @@ Browser (Next.js UI) ──► /api/analyze, /api/reply (server) ──► Gemin
 | `lib/score.ts` | Clarity Score |
 | `lib/brief.ts` | Brief built only from confirmed, verified items; keeps user edits |
 | `lib/engine.ts` | `analyze()` and `applyReply()` |
+| `lib/schema.ts` | Strict validation of an Analysis coming from the browser or storage |
+| `scripts/parity.ts` | Checks the built server gives the same answers as the source |
 | `components/` | UI: highlighted text, review, brief editor, questions, reply diff |
 
 ## Run it locally
@@ -64,8 +64,8 @@ Browser (Next.js UI) ──► /api/analyze, /api/reply (server) ──► Gemin
 npm install
 cp .env.example .env.local   # optional: add GEMINI_API_KEY (free key: https://aistudio.google.com/apikey)
 npm run dev                  # http://localhost:3000
-npm test                     # unit tests
-npm run eval                 # accuracy on the labelled set (add -- --ai to include the AI)
+npm test                     # 67 tests
+npm run eval                 # accuracy on both labelled sets (add -- --ai to include the AI)
 ```
 
 Without a key the app works fully in rules-only mode.
@@ -79,52 +79,61 @@ Without a key the app works fully in rules-only mode.
 
 ## Testing and accuracy
 
-`npm test` runs 15 unit tests (quote matching, the verifier, contradictions, exclusions, the reply loop and edit protection).
+```bash
+npm run check     # typecheck + 67 tests + evaluation
+npm run build && npm start      # in one terminal
+npm run parity -- http://localhost:3000   # in another: production parity (also runs in CI)
+```
 
-`npm run eval` scores the engine on `data/eval.json`, rules only:
+**Tests (67):** quote matching, the verifier, every contradiction rule, exclusions, the reply loop and edit protection, money parsing, a regression test for each bug the evaluation found, all API routes (bad input, AI failure modes with a mocked Gemini, rate limit, daily AI cap) and payload validation.
 
-| Measure | Result |
-|---|---|
-| Unverified items shown as Confirmed | 0 of 63 |
-| Stated fields found | 45 / 45 |
-| Vague terms flagged | 16 / 16 |
-| Missing decisions caught | 54 / 57 |
-| Contradictions caught | 2 / 3 |
+**Production parity.** `npm run parity` sends every evaluation case to the *built* server and requires the same answer as the source code. This exists because the production compiler used to corrupt regexes built from template literals, so “6 page website” was found by every test but never by the deployed app. It is now guarded in CI.
 
-**Honest caveat:** these 12 requests were written by the team, the same people who wrote the rules, so the numbers are optimistic. Replace and extend `data/eval.json` with real, anonymised client messages and report those results.
+### Evaluation
+
+`npm run eval` scores the engine (rules only; add `-- --ai` for AI + rules, `-- --verbose` to see every miss) on two labelled sets.
+
+| Measure | `eval.json` (12, rules were tuned on it) | `heldout.json`, first run (22) | `heldout.json`, after fixes (22) |
+|---|---|---|---|
+| Unverified items shown as Confirmed | 0 of 62 | 0 of 101 | 0 of 108 |
+| Stated fields found (recall) | 45/45 | 86/97 (89%) | 93/97 (96%) |
+| Confirmed items that are right (precision) | 45/48 | 86/87 (99%) | 93/93 (100%) |
+| Trap phrases wrongly confirmed | n/a | 0/6 | 0/6 |
+| Vague terms flagged | 16/16 | 10/16 (63%) | 17/17 |
+| Missing decisions caught | 54/57 | 86/92 (93%) | 86/89 (97%) |
+| Contradictions caught / false alarms | 2/3 / 1 | 1/4 / 2 | 3/4 / 0 |
+| Project type right | n/a | 21/22 | 21/22 |
+
+**How to read this honestly.**
+- `heldout.json` was labelled from the message text alone, before looking at what the engine returned. The **first-run column** is the fair number. The fixes in the last column were made *from* those failures, so that column is no longer held out and will flatter the engine.
+- Three gold labels in `heldout.json` were corrected after review (h08, h13, h14): by the product’s own rule a vague word (“simple”, “fast”, “nothing fancy”) makes a field *Unclear*, not *Missing*. All other labels are unchanged.
+- In `eval.json` the 3 “wrong” items are gaps in the original labels (e.g. e11 does ask for a registration form), and the 1 false alarm (e03: tight budget with payments and notifications) is debatable.
+- Still failing, on purpose: a bare “5000 is fine” with no currency or unit (h11), and a message written in Devanagari script (h22). The second now shows a warning in rules-only mode; the AI path is the answer.
+- All 34 messages were written by the team or its assistant. **Add 20–30 real, anonymised client messages to `data/heldout.json`** (same format) and report that first-run result; that is the number that will convince a reviewer.
 
 ## Privacy, security and responsible design
 
 - No accounts and no database. The current session is kept only in the browser’s localStorage.
 - With an AI key set, the pasted text is sent to Google’s Gemini API for extraction. Users are told this on the page.
-- The API key stays on the server. Inputs are size-limited (8,000 characters) and rate-limited per IP. Pasted text is treated as data, and the AI prompt tells the model to ignore instructions inside it.
+- The API key stays on the server. Inputs are size-limited (8,000 characters) and rate-limited per IP (the real client address, not a spoofable header). A daily cap on AI calls (`AI_DAILY_LIMIT`) keeps a free key from being drained. The previous analysis sent to `/api/reply`, and anything restored from localStorage, is validated against a strict schema with size limits. Security headers and a Content-Security-Policy are set in production. Pasted text is treated as data, and the AI prompt tells the model to ignore instructions inside it.
 - Labels are shown as words as well as colours; highlights are keyboard-accessible.
 - Nothing is sent to the client automatically. The user reviews and edits everything.
 
 ## Known limitations
 
 - Rules are tuned for English, with some Hinglish and Tamil-English words; other phrasings may be missed without the AI.
-- Contradiction detection covers common patterns only.
+- Contradiction detection covers common patterns only (e.g. a second budget written as a bare number with no unit is missed).
+- Messages in non-Latin scripts (Devanagari, Tamil script) need the AI key; rules-only mode warns when it sees one.
 - Very long conversations are cut at 8,000 characters.
 - The rate limiter is per server instance (best effort on serverless).
-- Voice notes, chat screenshots and a client sharing link are not built yet (see the Round 3 plan).
-
-## Round 3 plan
-
-1. **Client clarification link with scope sign-off:** a private, expiring link where the client answers the questions with no account; answers fill the brief with quoted evidence, and the client approves a locked, dated version.
-2. **Scope-creep guard:** paste any later client message; each request is labelled In scope, New work or Conflicts with agreed scope, and a change-request note is drafted.
-3. **Voice notes and chat screenshots:** speech-to-text and text recognition turn them into text that remembers its source, with every citation still verified.
 
 ## Disclosure of tools and AI assistance
 
-- Built with Next.js 16, React 19, TypeScript, Tailwind CSS, Zod, Vitest, tsx.
+- Built with Next.js 14, React 18, TypeScript, Tailwind CSS, Zod, Vitest, tsx.
 - AI model at runtime: Google Gemini (`gemini-2.5-flash` by default), optional.
+- **AI coding assistance:** Claude (Anthropic) was used to help write parts of this codebase. `[Team: describe which parts, and what each member wrote, changed and tested.]`
+- No templates or code from before the build window. `[Team: confirm, or list anything reused.]`
 
 ## Team contributions
 
-| Member | Role | 
-|---|---|
-| Poojasri I S (Team Leader) | AI pipeline, deployment | Set up the Gemini integration and Vercel deployment, managed the GitHub repository, reviewed and tested the extraction pipeline (lib/llm.ts, lib/engine.ts), and coordinated the team and submission.
-| Aadarshini S S | Verifier and rules engine | Reviewed and tested the quote verifier and rules engine, extended the vague-word list with [N] new terms (lib/lexicon.ts), and checked results with the unit tests and evaluation script.
-| Surya Prakash M | Frontend and design | Reviewed and tested the interface on desktop and mobile, improved [what you changed] in components/, and checked keyboard accessibility.
-| Amman Kumar D | Research, testing, documentation |   Collected and labelled [N] real client requests for the evaluation set, ran user testing with [N] people, and wrote the README and the Round 2 presentation.
+`[Each member: one or two lines on what you personally built, tested or wrote. Keep it accurate; judges may ask you to explain it.]`

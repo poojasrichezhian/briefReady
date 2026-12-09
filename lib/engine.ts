@@ -117,6 +117,13 @@ export function analyze(text: string, ai: AiExtraction | null, warnings: string[
   const w = [...warnings];
   const downgraded = items.filter((i) => i.downgraded).length;
   if (downgraded) w.push(`${downgraded} AI suggestion${downgraded > 1 ? "s" : ""} could not be matched to the client’s words and ${downgraded > 1 ? "were" : "was"} moved to Unclear.`);
+  if (!ai) {
+    const letters = clipped.match(/\p{L}/gu) ?? [];
+    const nonLatin = letters.filter((c) => !/\p{Script=Latin}/u.test(c)).length;
+    if (letters.length > 10 && nonLatin / letters.length > 0.3) {
+      w.push("This message is mostly not in English or Roman script. Rules-only mode can’t read it well; turn on the AI key for full results.");
+    }
+  }
   if (text.length > MAX_CHARS) w.push(`Only the first ${MAX_CHARS.toLocaleString()} characters were analysed.`);
   return finish(clipped, type, items, vague, ai ? "ai" : "rules", w, 1);
 }

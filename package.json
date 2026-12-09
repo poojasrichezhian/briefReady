@@ -1,13 +1,16 @@
 {
   "name": "briefready",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "typecheck": "tsc --noEmit",
+    "parity": "tsx scripts/parity.ts",
+    "check": "npm run typecheck && npm test && npm run eval"
   },
   "dependencies": {
     "next": "14.2.35",
