@@ -7,8 +7,9 @@ import { parseAnalysis } from "@/lib/schema";
 import HighlightedText, { type Mark } from "./HighlightedText";
 import { BriefPanel, QuestionsPanel, ReplyPanel, ReviewPanel } from "./panels";
 import { Button, ScoreBars, ScoreRing } from "./ui";
+import ScopeGuardPanel, { type ApprovedScope } from "./ScopeGuardPanel";
 
-type Tab = "review" | "brief" | "questions" | "reply";
+type Tab = "review" | "brief" | "questions" | "reply" | "guard";
 interface HistoryEntry {
   version: number;
   changes: Change[];
@@ -19,6 +20,7 @@ interface Saved {
   analysis: Analysis | null;
   history: HistoryEntry[];
   exampleId: string | null;
+  approved?: ApprovedScope | null;
 }
 
 const STORE = "briefready:v1";
@@ -35,6 +37,7 @@ export default function App() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [exampleId, setExampleId] = useState<string | null>(null);
+  const [approved, setApproved] = useState<ApprovedScope | null>(null);
   const [tab, setTab] = useState<Tab>("review");
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,6 +55,9 @@ export default function App() {
         setAnalysis(s.analysis ? parseAnalysis(s.analysis) : null);
         setHistory(s.history || []);
         setExampleId(s.exampleId);
+        const savedScope = s.approved?.analysis ? parseAnalysis(s.approved.analysis) : null;
+        const at = s.approved?.at;
+        setApproved(savedScope && typeof at === "string" ? { analysis: savedScope, at } : null);
       }
     } catch {
       /* storage unavailable: start fresh */
@@ -62,17 +68,18 @@ export default function App() {
   useEffect(() => {
     if (!loaded.current) return;
     try {
-      const s: Saved = { text, analysis, history, exampleId };
+      const s: Saved = { text, analysis, history, exampleId, approved };
       localStorage.setItem(STORE, JSON.stringify(s));
     } catch {
       /* ignore */
     }
-  }, [text, analysis, history, exampleId]);
+  }, [text, analysis, history, exampleId, approved]);
 
   const run = useCallback(async (input: string) => {
     setBusy(true);
     setError(null);
     setSelected(null);
+    setApproved(null);
     try {
       let a: Analysis;
       try {
@@ -121,6 +128,7 @@ export default function App() {
     setAnalysis(null);
     setHistory([]);
     setSelected(null);
+    setApproved(null);
     setError(null);
     setExampleId(null);
     setText("");
@@ -291,6 +299,7 @@ export default function App() {
                     ["brief", "Brief"],
                     ["questions", `Questions (${analysis.questions.length})`],
                     ["reply", "Client reply"],
+                    ["guard", "Scope guard"],
                   ] as [Tab, string][]
                 ).map(([k, label]) => (
                   <button
@@ -308,6 +317,14 @@ export default function App() {
               {tab === "brief" && <BriefPanel analysis={analysis} onChange={(brief) => setAnalysis({ ...analysis, brief })} />}
               {tab === "questions" && <QuestionsPanel key={analysis.version} analysis={analysis} />}
               {tab === "reply" && <ReplyPanel analysis={analysis} history={history} busy={busy} sample={example?.reply} onSubmit={sendReply} />}
+              {tab === "guard" && (
+                <ScopeGuardPanel
+                  approved={approved}
+                  current={analysis}
+                  onLock={() => setApproved({ analysis, at: new Date().toISOString() })}
+                  onClear={() => setApproved(null)}
+                />
+              )}
             </section>
           </div>
         </main>
