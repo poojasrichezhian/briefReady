@@ -8,6 +8,7 @@ import HighlightedText, { type Mark } from "./HighlightedText";
 import { BriefPanel, QuestionsPanel, ReplyPanel, ReviewPanel } from "./panels";
 import { Button, ScoreBars, ScoreRing } from "./ui";
 import ScopeGuardPanel, { type ApprovedScope } from "./ScopeGuardPanel";
+import SourceUpload, { type SourceInfo } from "./SourceUpload";
 
 type Tab = "review" | "brief" | "questions" | "reply" | "guard";
 interface HistoryEntry {
@@ -21,6 +22,7 @@ interface Saved {
   history: HistoryEntry[];
   exampleId: string | null;
   approved?: ApprovedScope | null;
+  source?: SourceInfo | null;
 }
 
 const STORE = "briefready:v1";
@@ -32,12 +34,17 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+function sourceLabel(s: SourceInfo): string {
+  return `${s.kind === "audio" ? "Voice note transcript" : "Screenshot text"} · ${s.name}`;
+}
+
 export default function App() {
   const [text, setText] = useState("");
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [exampleId, setExampleId] = useState<string | null>(null);
   const [approved, setApproved] = useState<ApprovedScope | null>(null);
+  const [source, setSource] = useState<SourceInfo | null>(null);
   const [tab, setTab] = useState<Tab>("review");
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +65,12 @@ export default function App() {
         const savedScope = s.approved?.analysis ? parseAnalysis(s.approved.analysis) : null;
         const at = s.approved?.at;
         setApproved(savedScope && typeof at === "string" ? { analysis: savedScope, at } : null);
+        const src = s.source;
+        setSource(
+          src && (src.kind === "audio" || src.kind === "image") && typeof src.name === "string"
+            ? { kind: src.kind, name: src.name.slice(0, 80) }
+            : null,
+        );
       }
     } catch {
       /* storage unavailable: start fresh */
@@ -68,12 +81,12 @@ export default function App() {
   useEffect(() => {
     if (!loaded.current) return;
     try {
-      const s: Saved = { text, analysis, history, exampleId, approved };
+      const s: Saved = { text, analysis, history, exampleId, approved, source };
       localStorage.setItem(STORE, JSON.stringify(s));
     } catch {
       /* ignore */
     }
-  }, [text, analysis, history, exampleId, approved]);
+  }, [text, analysis, history, exampleId, approved, source]);
 
   const run = useCallback(async (input: string) => {
     setBusy(true);
@@ -129,6 +142,7 @@ export default function App() {
     setHistory([]);
     setSelected(null);
     setApproved(null);
+    setSource(null);
     setError(null);
     setExampleId(null);
     setText("");
@@ -216,6 +230,7 @@ export default function App() {
           setText={(t) => {
             setText(t);
             setExampleId(null);
+            if (!t.trim()) setSource(null);
           }}
           busy={busy}
           onRun={() => run(text)}
@@ -223,7 +238,13 @@ export default function App() {
             const ex = EXAMPLES.find((e) => e.id === id)!;
             setText(ex.text);
             setExampleId(id);
+            setSource(null);
             run(ex.text);
+          }}
+          onTranscript={(t, s) => {
+            setText(t.slice(0, MAX_CHARS));
+            setExampleId(null);
+            setSource(s);
           }}
         />
       ) : (
@@ -269,9 +290,11 @@ export default function App() {
             {/* original text */}
             <aside className="lg:sticky lg:top-4 lg:self-start">
               <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-[#ebe7de]">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex items-center justify-between gap-3">
                   <h2 className="font-display text-base font-bold text-ink">Client’s request</h2>
-                  <span className="text-xs text-[#8a93a5]">original wording</span>
+                  <span className="max-w-[60%] truncate text-xs text-[#8a93a5]" title={source ? sourceLabel(source) : undefined}>
+                    {source ? sourceLabel(source) : "original wording"}
+                  </span>
                 </div>
                 <div className="scrollbar-thin max-h-[52vh] overflow-auto pr-1">
                   <HighlightedText text={analysis.text} marks={requestMarks} selected={selected} onSelect={(id) => select(id, "text")} />
@@ -370,12 +393,14 @@ function Intro({
   busy,
   onRun,
   onExample,
+  onTranscript,
 }: {
   text: string;
   setText: (t: string) => void;
   busy: boolean;
   onRun: () => void;
   onExample: (id: string) => void;
+  onTranscript: (text: string, source: SourceInfo) => void;
 }) {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
@@ -412,6 +437,8 @@ function Intro({
           </Button>
         </div>
       </div>
+
+      <SourceUpload onTranscript={onTranscript} disabled={busy} />
 
       <div className="mt-5">
         <div className="text-sm font-semibold text-ink">Try an example:</div>
