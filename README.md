@@ -23,6 +23,7 @@ Freelancers get project requests like *“Build a modern website quickly.”* Br
 8. **Client-reply loop**: paste the client’s answers; open fields are filled from the reply’s exact words and a v1 → v2 change list is shown. Fields you edited are never overwritten: the new answer is offered with “Use this / Keep mine”.
 9. **Clarity Score** (0–100) with a breakdown by scope, timeline, budget, content, look and sign-off.
 10. Export: copy as Markdown, download `.md`, or print / save as PDF.
+11. **Scope-creep guard** (Round 3): lock the agreed scope, then paste a later client message. Each request is labelled **In scope**, **New work**, **Conflicts with agreed scope** or **Needs detail**, quotes the client’s own words, and a polite change-request note is written for you to copy.
 
 ## How it works
 
@@ -32,7 +33,8 @@ Browser (Next.js UI) ──► /api/analyze, /api/reply (server) ──► Gemin
         │                        ├─ Zod schema check on AI output
         │                        ├─ Quote verifier  (lib/verifier.ts, lib/text.ts)
         │                        └─ Rules engine     (lib/rules.ts, lib/lexicon.ts, lib/checklists.ts)
-        └─ same rules engine runs in the browser if the server can't be reached
+        ├─ same rules engine runs in the browser if the server can't be reached
+        └─ scope guard (lib/scopeguard.ts) reuses the same engine to compare a new message with the locked scope
 ```
 
 **The key idea: the AI can only suggest, code confirms.**
@@ -57,8 +59,10 @@ Browser (Next.js UI) ──► /api/analyze, /api/reply (server) ──► Gemin
 | `lib/brief.ts` | Brief built only from confirmed, verified items; keeps user edits |
 | `lib/engine.ts` | `analyze()` and `applyReply()` |
 | `lib/schema.ts` | Strict validation of an Analysis coming from the browser or storage |
+| `lib/scopeguard.ts` | Compares a new client message with the locked scope; writes the change-request note |
 | `scripts/parity.ts` | Checks the built server gives the same answers as the source |
 | `components/` | UI: highlighted text, review, brief editor, questions, reply diff |
+| `components/ScopeGuardPanel.tsx` | Scope guard tab: lock the scope, check a message, copy the note |
 
 ## Run it locally
 
@@ -66,7 +70,7 @@ Browser (Next.js UI) ──► /api/analyze, /api/reply (server) ──► Gemin
 npm install
 cp .env.example .env.local   # optional: add GEMINI_API_KEY (free key: https://aistudio.google.com/apikey)
 npm run dev                  # http://localhost:3000
-npm test                     # 67 tests
+npm test                     # 73 tests
 npm run eval                 # accuracy on both labelled sets (add -- --ai to include the AI)
 ```
 
@@ -82,12 +86,12 @@ Without a key the app works fully in rules-only mode.
 ## Testing and accuracy
 
 ```bash
-npm run check     # typecheck + 67 tests + evaluation
+npm run check     # typecheck + 73 tests + evaluation
 npm run build && npm start      # in one terminal
 npm run parity -- http://localhost:3000   # in another: production parity (also runs in CI)
 ```
 
-**Tests (67):** quote matching, the verifier, every contradiction rule, exclusions, the reply loop and edit protection, money parsing, a regression test for each bug the evaluation found, all API routes (bad input, AI failure modes with a mocked Gemini, rate limit, daily AI cap) and payload validation.
+**Tests (73):** quote matching, the verifier, every contradiction rule, exclusions, the reply loop and edit protection, money parsing, a regression test for each bug the evaluation found, all API routes (bad input, AI failure modes with a mocked Gemini, rate limit, daily AI cap), payload validation, and the scope-creep guard (new work, ruled-out features, changed deadline, quotes taken from the client’s message, the change-request note, and an in-scope message).
 
 **Production parity.** `npm run parity` sends every evaluation case to the *built* server and requires the same answer as the source code. This exists because the production compiler used to corrupt regexes built from template literals, so “6 page website” was found by every test but never by the deployed app. It is now guarded in CI.
 
@@ -112,14 +116,15 @@ npm run parity -- http://localhost:3000   # in another: production parity (also 
 - In `eval.json` the 3 “wrong” items are gaps in the original labels (e.g. e11 does ask for a registration form), and the 1 false alarm (e03: tight budget with payments and notifications) is debatable.
 - Still failing, on purpose: a bare “5000 is fine” with no currency or unit (h11), and a message written in Devanagari script (h22). The second now shows a warning in rules-only mode; the AI path is the answer.
 - All 34 messages were written by the team or its assistant. **Add 20–30 real, anonymised client messages to `data/heldout.json`** (same format) and report that first-run result; that is the number that will convince a reviewer.
+- The scope-creep guard is covered by unit tests, but it has not yet been scored on a labelled set of real client follow-up messages.
 
 ## Privacy, security and responsible design
 
-- No accounts and no database. The current session is kept only in the browser’s localStorage.
+- No accounts and no database. The current session, including a locked scope, is kept only in the browser’s localStorage.
 - With an AI key set, the pasted text is sent to Google’s Gemini API for extraction. Users are told this on the page.
 - The API key stays on the server. Inputs are size-limited (8,000 characters) and rate-limited per IP (the real client address, not a spoofable header). A daily cap on AI calls (`AI_DAILY_LIMIT`) keeps a free key from being drained. The previous analysis sent to `/api/reply`, and anything restored from localStorage, is validated against a strict schema with size limits. Security headers and a Content-Security-Policy are set in production. Pasted text is treated as data, and the AI prompt tells the model to ignore instructions inside it.
 - Labels are shown as words as well as colours; highlights are keyboard-accessible.
-- Nothing is sent to the client automatically. The user reviews and edits everything.
+- Nothing is sent to the client automatically. The user reviews and edits everything, including the change-request note.
 
 ## Known limitations
 
@@ -128,13 +133,15 @@ npm run parity -- http://localhost:3000   # in another: production parity (also 
 - Messages in non-Latin scripts (Devanagari, Tamil script) need the AI key; rules-only mode warns when it sees one.
 - Very long conversations are cut at 8,000 characters.
 - The rate limiter is per server instance (best effort on serverless).
+- The scope guard compares a new message with items the rules engine found (features, page counts, deadline, budget, revisions, platform, deliverable, look and feel), so unusual requests can be missed. Brief fields typed in by hand are not used for the comparison.
+- “Lock scope” is saved only in this browser and stands in for the client’s sign-off until the client link is built.
 - Voice notes, chat screenshots and a client sharing link are not built yet (see the Round 3 plan).
 
 ## Round 3 plan
 
-1. **Client clarification link with scope sign-off:** a private, expiring link where the client answers the questions with no account; answers fill the brief with quoted evidence, and the client approves a locked, dated version.
-2. **Scope-creep guard:** paste any later client message; each request is labelled In scope, New work or Conflicts with agreed scope, and a change-request note is drafted.
-3. **Voice notes and chat screenshots:** speech-to-text and text recognition turn them into text that remembers its source, with every citation still verified.
+1. **Client clarification link with scope sign-off:** a private, expiring link where the client answers the questions with no account; answers fill the brief with quoted evidence, and the client approves a locked, dated version. *(Planned.)*
+2. **Scope-creep guard:** paste any later client message; each request is labelled In scope, New work or Conflicts with agreed scope, and a change-request note is drafted. *(Built: basic version, see above.)*
+3. **Voice notes and chat screenshots:** speech-to-text and text recognition turn them into text that remembers its source, with every citation still verified. *(Planned.)*
 
 ## Disclosure of tools and AI assistance
 
