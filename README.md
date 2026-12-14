@@ -1,165 +1,895 @@
-# BriefReady: zero-guess project briefs
+# BriefReady: Zero-Guess Project Briefs
 
-**Team Code Gods · CodeElitePune**
-Poojasri I S (Team Leader) · Aadarshini S S · Surya Prakash M · Amman Kumar D
+### AI-Powered Requirement Clarification and Scope Management Platform
 
-**Live demo:** https://briefready-ten-sigma.vercel.app  
-**Source code:** https://github.com/poojasrichezhian/briefReady  
-**Project PDF:** https://drive.google.com/file/d/1v3eF2-lRIZewUkVKB9P34Fmy-Y9yA3So/view?usp=drivesdk
+**Team Code Gods · CodeElitePune Hackathon**
 
-Freelancers get project requests like *“Build a modern website quickly.”* BriefReady turns a pasted request into an editable brief where every fact is linked to the client’s exact words. Anything vague or missing becomes a question for the client, never a guess.
+**Team Members:**
+- Poojasri I S – Team Leader
+- Aadarshini S S
+- Surya Prakash M
+- Amman Kumar D
 
-![screenshot](docs/screenshot.png)
+**Live Demo:** https://briefready-ten-sigma.vercel.app  
+**Source Code:** https://github.com/poojasrichezhian/briefReady
 
-## What it does
+---
 
-1. **Paste** a client request (or click a “Try an example” button).
-2. Every point is labelled **Confirmed**, **Unclear** or **Missing**. Confirmed and Unclear items quote the exact phrase; click a quote to highlight it in the original text, or click the text to jump to the item.
-3. **Vague words** (“modern”, “ASAP”, “budget is tight”, “jaldi”) are highlighted.
-4. **Contradictions** are flagged (“simple” + login + payments + admin panel; “ASAP” for a large scope; two different deadlines; a feature both wanted and ruled out).
-5. **Missing decisions** come from a checklist per project type (website, e-commerce, mobile app, logo/branding, video, general).
-6. An **editable brief** is built only from confirmed details. Everything else says *To be confirmed*. Edits are tagged “Edited by you”.
-7. **Ranked client questions** (Blocking / Important / Nice to know), as a WhatsApp message or email, friendly or formal, with one-click copy.
-8. **Client-reply loop**: paste the client’s answers; open fields are filled from the reply’s exact words and a v1 → v2 change list is shown. Fields you edited are never overwritten: the new answer is offered with “Use this / Keep mine”.
-9. **Clarity Score** (0–100) with a breakdown by scope, timeline, budget, content, look and sign-off.
-10. Export: copy as Markdown, download `.md`, or print / save as PDF.
-11. **Scope-creep guard** (Round 3): lock the agreed scope, then paste a later client message. Each request is labelled **In scope**, **New work**, **Conflicts with agreed scope** or **Needs detail**, quotes the client’s own words, and a polite change-request note is written for you to copy.
-12. **Voice notes and chat screenshots** (Round 3): upload a voice note or a chat screenshot; the AI writes it out as text (audio lines start with the time, e.g. `[0:42]`), you read and correct it, and the normal analysis runs on that text. The request card shows where the text came from.
+## 1. Project Overview
 
-## How it works
+Freelancers and development teams often receive incomplete, vague, or confusing project requirements from clients.
 
-```
-Browser (Next.js UI) ──► /api/analyze, /api/reply (server) ──► Gemini API (optional)
-        │                        │
-        │                        ├─ Zod schema check on AI output
-        │                        ├─ Quote verifier  (lib/verifier.ts, lib/text.ts)
-        │                        └─ Rules engine     (lib/rules.ts, lib/lexicon.ts, lib/checklists.ts)
-        ├─ same rules engine runs in the browser if the server can't be reached
-        └─ scope guard (lib/scopeguard.ts) reuses the same engine to compare a new message with the locked scope
-```
+Messages such as:
 
-**The key idea: the AI can only suggest, code confirms.**
+- "Build a modern website."
+- "Complete it ASAP."
+- "My budget is tight."
+- "Make it user-friendly."
 
-- The AI (Gemini, structured JSON output) suggests items with a label and an exact quote.
-- `verifyAiItems` checks every quote against the original text with tolerant matching (case, spacing, punctuation, curly quotes, `...` gaps, whole words only). If the quote is not found, a “Confirmed” item is **downgraded to Unclear** and marked *Couldn’t verify source*.
-- The rules engine finds explicit facts (dates, amounts, page counts, named features, who provides content, platforms, revisions, formats) and vague words. It also understands “no login needed” (excluded) and “login can come later” (later phase).
-- Missing decisions are decided by deterministic checklists, not by the AI.
-- If there is no API key, the AI times out (20 s) or returns malformed JSON, the app falls back to **rules-only mode** and says so on screen. If the server is unreachable, the browser runs the same engine.
+can lead to misunderstandings, missing requirements, unrealistic expectations, and unexpected project changes.
 
-| File | What it does |
+**BriefReady** is an AI-powered requirement clarification platform that transforms vague client messages into structured, editable, and evidence-based project briefs.
+
+It identifies confirmed, unclear, and missing requirements, detects contradictions, generates clarification questions, and helps freelancers establish an agreed project scope with clients.
+
+### Our Core Principle
+
+> The AI can suggest, but code confirms.
+
+Every confirmed requirement must be supported by the client's original words. BriefReady prioritizes evidence, transparency, and human verification rather than allowing AI to guess missing information.
+
+---
+
+## 2. Problem Statement
+
+Unclear project requirements create communication gaps between clients and freelancers.
+
+### Major Challenges
+
+- Incomplete project descriptions.
+- Ambiguous deadlines and budgets.
+- Missing technical and functional requirements.
+- Conflicting client expectations.
+- Repeated clarification conversations.
+- Unexpected additions to the agreed project scope.
+- Difficulty documenting client approval.
+
+### Our Solution
+
+BriefReady provides a structured workflow to analyse client requirements, identify missing information, generate clarification questions, create project briefs, and manage changes after the scope is agreed upon.
+
+---
+
+## 3. Key Features
+
+### 3.1 Intelligent Requirement Classification
+
+BriefReady analyses client messages and classifies requirements into three categories.
+
+| Category | Description |
 |---|---|
-| `lib/text.ts` | Normalisation with an index map back to the original text, quote finding, negation and “later” detection |
-| `lib/verifier.ts` | Checks AI items against the text; downgrades unverifiable ones |
-| `lib/llm.ts` | Server-only Gemini call, JSON schema, Zod validation, timeout |
-| `lib/rules.ts` | Deterministic detectors and vague-word finder |
-| `lib/lexicon.ts` | Vague words, why each is a problem, and the question it becomes |
-| `lib/checklists.ts` | Project-type detection and required decisions per type |
-| `lib/conflicts.ts` | Contradiction rules |
-| `lib/questions.ts` | Ranked client questions |
-| `lib/score.ts` | Clarity Score |
-| `lib/brief.ts` | Brief built only from confirmed, verified items; keeps user edits |
-| `lib/engine.ts` | `analyze()` and `applyReply()` |
-| `lib/schema.ts` | Strict validation of an Analysis coming from the browser or storage |
-| `lib/scopeguard.ts` | Compares a new client message with the locked scope; writes the change-request note |
-| `scripts/parity.ts` | Checks the built server gives the same answers as the source |
-| `components/` | UI: highlighted text, review, brief editor, questions, reply diff |
-| `components/ScopeGuardPanel.tsx` | Scope guard tab: lock the scope, check a message, copy the note |
+| Confirmed | Clearly stated information supported by the client's exact words. |
+| Unclear | Information that is mentioned but needs further clarification. |
+| Missing | Important project decisions that have not been provided. |
 
-## Run it locally
+### 3.2 Evidence-Based Verification
+
+- Extracts exact phrases from client messages.
+- Links each requirement to its original source.
+- Highlights the corresponding text when a quote is selected.
+- Prevents unsupported AI-generated information from being marked as Confirmed.
+- Downgrades unverifiable AI suggestions to Unclear.
+
+### 3.3 Vague-Term Detection
+
+Identifies ambiguous expressions such as:
+
+- Modern
+- ASAP
+- User-friendly
+- Budget is tight
+- Jaldi
+
+It converts vague expressions into specific clarification questions.
+
+### 3.4 Contradiction Detection
+
+Identifies conflicting requirements, including:
+
+- Simple website requests combined with complex features.
+- Conflicting project deadlines.
+- Features that are both requested and ruled out.
+- Unrealistic expectations involving project scope and timelines.
+
+### 3.5 Project-Type Checklists
+
+Uses project-specific checklists to identify missing decisions for:
+
+- Websites
+- E-commerce applications
+- Mobile applications
+- Logo and branding projects
+- Video projects
+- General projects
+
+### 3.6 Editable Project Brief
+
+- Builds the project brief using confirmed and verified information.
+- Displays unresolved information as "To be confirmed".
+- Allows users to edit project details.
+- Marks manually updated information as "Edited by you".
+- Protects manual edits when client replies are processed.
+
+### 3.7 Ranked Clarification Questions
+
+Generates questions based on priority:
+
+- Blocking
+- Important
+- Nice to know
+
+Questions can be formatted as friendly or formal WhatsApp messages and emails, with one-click copying.
+
+### 3.8 Client Reply Processing
+
+- Accepts client responses.
+- Extracts answers from the client's exact words.
+- Updates unresolved brief fields.
+- Displays a version comparison showing changes from v1 to v2.
+- Protects manually edited fields using "Use this" and "Keep mine" options.
+
+### 3.9 Clarity Score
+
+Generates a score from 0–100 based on:
+
+- Project scope
+- Timeline
+- Budget
+- Content
+- Look and feel
+- Sign-off
+
+Helps users understand how complete their project requirements are.
+
+### 3.10 Brief Export
+
+Users can:
+
+- Copy the brief as Markdown.
+- Download the brief as a `.md` file.
+- Print the brief.
+- Save the brief as PDF.
+
+---
+
+## 4. Round 3 – Major Enhancements
+
+Round 3 focuses on extending BriefReady beyond requirement analysis by introducing scope protection, multimedia requirement extraction, and direct client clarification.
+
+### 4.1 Scope-Creep Guard
+
+Scope-Creep Guard helps freelancers identify unexpected client requests after the original project scope has been agreed upon.
+
+**Workflow:**
+
+1. Freelancer locks the agreed project scope.
+2. A later client message is submitted.
+3. BriefReady compares the new request with the locked scope.
+4. Each request is classified into one of four categories.
+
+| Classification | Meaning |
+|---|---|
+| In scope | Already included in the agreed project. |
+| New work | A new requirement outside the agreed scope. |
+| Conflicts with agreed scope | Contradicts an existing agreed requirement. |
+| Needs detail | Requires additional clarification. |
+
+**Additional Capabilities:**
+- Uses the client's original words as evidence.
+- Identifies new features and changed expectations.
+- Detects conflicting requirements.
+- Generates polite change-request messages.
+- Allows freelancers to copy and communicate the proposed changes.
+
+**Benefit:** Helps freelancers manage scope changes and communicate additional work clearly.
+
+### 4.2 Voice Notes and Chat Screenshot Analysis
+
+Clients do not always communicate through structured text. They may send voice recordings or screenshots of conversations.
+
+BriefReady supports both input types.
+
+**Supported Inputs:**
+- Audio recordings.
+- Chat screenshots.
+
+**How It Works:**
+
+1. User uploads an audio recording or chat screenshot.
+2. Google Gemini processes the uploaded content.
+3. Audio is transcribed into text, while screenshots are analysed for their message content.
+4. Audio transcription may include approximate timestamps.
+5. Extracted text is displayed in the request input area.
+6. User reviews and corrects the extracted content.
+7. Normal requirement analysis runs on the reviewed text.
+
+**Key Benefits:**
+- Converts unstructured communication into analysable text.
+- Reduces manual transcription effort.
+- Preserves the source of the submitted requirement.
+- Allows human review before analysis.
+
+**Technical Note:** Gemini API access is required for multimedia extraction. Uploaded files are sent to Google's AI service and are not stored by BriefReady. The upload limit is 3.5 MB per file.
+
+### 4.3 Client Clarification Link with Scope Sign-Off
+
+BriefReady allows freelancers to share project clarification questions directly with clients through an expiring link.
+
+Clients can respond without creating an account.
+
+**Freelancer Workflow:**
+
+1. Analyse the client's original request.
+2. Generate clarification questions.
+3. Create a shareable client clarification link.
+4. Send the link to the client.
+5. Check for submitted answers.
+6. Add the answers to the project brief.
+7. Review the updated brief.
+8. Lock the approved project scope.
+
+**Client Workflow:**
+
+1. Open the shared clarification link.
+2. Review the project summary.
+3. Answer the clarification questions.
+4. Review the information.
+5. Check the agreement confirmation.
+6. Approve the project scope.
+
+**Key Capabilities:**
+- Expiring shareable links.
+- No client account required.
+- Client-side clarification form.
+- Answer submission and retrieval.
+- Scope approval confirmation.
+- Freelancer-controlled scope locking.
+- Ability to stop or revoke a client link.
+
+**Data Storage:** Upstash Redis stores and retrieves client-link information.
+
+**Important Security and Approval Notes:**
+- Link access is possession-based. Anyone with the link may be able to access the clarification page and submit answers or approval.
+- The client sees the brief snapshot available when the link is created.
+- Later freelancer edits are not automatically reflected in an existing client link.
+- Approval is an in-app confirmation record, not a legally certified digital signature.
+- Users should avoid sharing sensitive information through public or forwarded links.
+
+**Benefit:** Creates a clearer communication and approval process between freelancers and clients.
+
+---
+
+## 5. Application Workflow
+
+```text
+              CLIENT REQUIREMENTS
+                      |
+          +-----------+-----------+
+          |           |           |
+        Text        Voice      Screenshot
+          |           |           |
+          |      Gemini AI        |
+          |           |           |
+          +-----------+-----------+
+                      |
+             REQUIREMENT ANALYSIS
+                      |
+          +-----------+-----------+
+          |           |           |
+       Confirmed    Unclear     Missing
+          |           |           |
+          +-----------+-----------+
+                      |
+           EVIDENCE VERIFICATION
+                      |
+          CONTRADICTION DETECTION
+                      |
+              CLARITY SCORE
+                      |
+          CLARIFICATION QUESTIONS
+                      |
+             EDITABLE BRIEF
+                      |
+           CLIENT CLARIFICATION
+                      |
+              CLIENT ANSWERS
+                      |
+             UPDATED BRIEF
+                      |
+              SCOPE APPROVAL
+                      |
+              LOCKED SCOPE
+                      |
+              SCOPE-CREEP GUARD
+                      |
+             CHANGE DETECTION
+                      |
+             CHANGE REQUEST
+```
+
+---
+
+## 6. System Architecture
+
+BriefReady uses a combination of AI processing, deterministic rules, quote verification, validation, and persistent client-link storage.
+
+### Architecture Components
+
+**1. Frontend Layer**
+- Next.js application.
+- React user interface.
+- Tailwind CSS styling.
+- Requirement input and analysis screens.
+- Project brief editor.
+- Scope management interface.
+- Client clarification interface.
+
+**2. Application and API Layer**
+- Next.js API routes.
+- Request processing.
+- Input validation.
+- AI communication.
+- Client-link operations.
+
+**3. Intelligence Layer**
+- Google Gemini API.
+- AI-assisted requirement extraction.
+- Quote verification.
+- Rule-based requirement detection.
+- Vague-term detection.
+- Contradiction detection.
+- Project-type checklists.
+- Scope comparison.
+
+**4. Data and Validation Layer**
+- Zod schema validation.
+- Upstash Redis for client-link information.
+- Client answers and approval information.
+
+**5. Deployment Layer**
+- Vercel hosting.
+- GitHub source-code management.
+
+### Architecture Diagram
+
+```text
++--------------------------------------+
+|              USER INPUT              |
+|                                      |
+|   Text | Voice Notes | Screenshots   |
++------------------+-------------------+
+                   |
+                   v
++--------------------------------------+
+|          NEXT.JS APPLICATION         |
+|                                      |
+|       React UI + Next.js APIs        |
++------------------+-------------------+
+                   |
+                   v
++--------------------------------------+
+|           INTELLIGENCE LAYER         |
+|                                      |
+|       Google Gemini API              |
+|       Rule-Based Engine              |
+|       Quote Verification             |
+|       Contradiction Detection        |
+|       Scope-Creep Guard              |
++------------------+-------------------+
+                   |
+                   v
++--------------------------------------+
+|          VALIDATION & STORAGE        |
+|                                      |
+|       Zod Validation                 |
+|       Upstash Redis                  |
++------------------+-------------------+
+                   |
+                   v
++--------------------------------------+
+|              OUTPUT                 |
+|                                      |
+|       Verified Project Brief         |
+|       Clarification Questions        |
+|       Client Answers                 |
+|       Scope Approval                 |
+|       Change Requests                |
++--------------------------------------+
+```
+
+---
+
+## 7. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16 | Full-stack application framework |
+| React 19 | User interface development |
+| TypeScript | Type-safe development |
+| Tailwind CSS | Responsive UI styling |
+| Node.js | JavaScript runtime |
+| Google Gemini API | AI-powered analysis and multimedia extraction |
+| Zod | Data and response validation |
+| Upstash Redis | Client-link data storage |
+| Vitest | Automated testing |
+| Vercel | Application deployment |
+| Git and GitHub | Version control and source-code management |
+
+---
+
+## 8. Important Technical Concepts
+
+### AI + Rule-Based Hybrid Approach
+
+BriefReady does not depend entirely on AI.
+
+It combines AI-generated suggestions with deterministic rules to improve reliability.
+
+**AI Responsibilities:**
+- Understands natural-language requirements.
+- Suggests requirement classifications.
+- Extracts information from audio and screenshots.
+- Helps process client responses.
+
+**Rule-Based Engine Responsibilities:**
+- Detects explicit project facts.
+- Identifies vague terms.
+- Checks contradictions.
+- Identifies missing project decisions.
+- Verifies AI-generated quotations.
+- Compares new requests with the agreed scope.
+
+### Quote Verification
+
+The AI suggests requirements with their supporting quotations.
+
+The `verifyAiItems` function checks whether each quotation can be found in the original client message using tolerant text matching.
+
+If a quotation cannot be verified, a Confirmed item is downgraded to Unclear.
+
+This prevents unsupported information from being treated as confirmed.
+
+### Fallback Mechanism
+
+If Gemini is unavailable, times out, returns invalid structured output, or no API key is configured, BriefReady can fall back to rules-only analysis.
+
+The application also runs the same rules engine in the browser when the server cannot be reached.
+
+---
+
+## 9. Project Structure
+
+```text
+briefready/
+│
+├── app/
+│   ├── api/
+│   │   ├── analyze/
+│   │   ├── reply/
+│   │   └── share/
+│   │
+│   ├── c/
+│   │   └── [token]/
+│   │       └── page.tsx
+│   │
+│   ├── page.tsx
+│   └── layout.tsx
+│
+├── components/
+│   ├── App.tsx
+│   ├── ClientView.tsx
+│   ├── ClientLinkPanel.tsx
+│   ├── ScopeGuardPanel.tsx
+│   └── ...
+│
+├── lib/
+│   ├── text.ts
+│   ├── verifier.ts
+│   ├── llm.ts
+│   ├── rules.ts
+│   ├── lexicon.ts
+│   ├── checklists.ts
+│   ├── conflicts.ts
+│   ├── questions.ts
+│   ├── score.ts
+│   ├── brief.ts
+│   ├── engine.ts
+│   ├── schema.ts
+│   ├── scopeguard.ts
+│   ├── share.ts
+│   └── shareApi.ts
+│
+├── tests/
+│   └── ...
+│
+├── scripts/
+│   └── parity.ts
+│
+├── data/
+│   ├── eval.json
+│   └── heldout.json
+│
+├── public/
+├── .env.example
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+
+---
+
+## 10. Installation and Local Setup
+
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+- Google Gemini API key (for AI features)
+- Upstash Redis account (for client clarification links)
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/poojasrichezhian/briefReady.git
+```
+
+### Step 2: Open the Project
+
+```bash
+cd briefReady
+```
+
+### Step 3: Install Dependencies
 
 ```bash
 npm install
-cp .env.example .env.local   # optional: add GEMINI_API_KEY (free key: https://aistudio.google.com/apikey)
-npm run dev                  # http://localhost:3000
-npm test                     # 73 tests
-npm run eval                 # accuracy on both labelled sets (add -- --ai to include the AI)
 ```
 
-Without a key the app works fully in rules-only mode.
+### Step 4: Configure Environment Variables
 
-## Deploy (Vercel)
+Create a `.env.local` file in the project root.
 
-1. Push this folder to a **public** GitHub repository.
-2. On vercel.com: **Add New → Project →** import the repo (framework: Next.js, no settings to change).
-3. In **Settings → Environment Variables**, add `GEMINI_API_KEY` (optional) and redeploy.
-4. Open the live link in an incognito window and click each example.
+Add:
 
-## Testing and accuracy
+```env
+GEMINI_API_KEY=your_gemini_api_key
+
+UPSTASH_REDIS_REST_URL=your_upstash_redis_rest_url
+
+UPSTASH_REDIS_REST_TOKEN=your_upstash_redis_rest_token
+```
+
+**Environment Variable Details:**
+
+| Variable | Purpose |
+|---|---|
+| `GEMINI_API_KEY` | Enables Gemini-powered analysis and multimedia extraction |
+| `UPSTASH_REDIS_REST_URL` | Connects the application to Upstash Redis |
+| `UPSTASH_REDIS_REST_TOKEN` | Authenticates Redis operations |
+
+Never commit `.env.local` or expose API keys and Redis tokens publicly.
+
+Without a Gemini key, the application can use rules-only analysis. Client-link functionality requires valid Upstash configuration.
+
+### Step 5: Start the Development Server
 
 ```bash
-npm run check     # typecheck + 73 tests + evaluation
-npm run build && npm start      # in one terminal
-npm run parity -- http://localhost:3000   # in another: production parity (also runs in CI)
+npm run dev
 ```
 
-**Tests (73):** quote matching, the verifier, every contradiction rule, exclusions, the reply loop and edit protection, money parsing, a regression test for each bug the evaluation found, all API routes (bad input, AI failure modes with a mocked Gemini, rate limit, daily AI cap), payload validation, and the scope-creep guard (new work, ruled-out features, changed deadline, quotes taken from the client’s message, the change-request note, and an in-scope message).
+Open:
 
-**Production parity.** `npm run parity` sends every evaluation case to the *built* server and requires the same answer as the source code. This exists because the production compiler used to corrupt regexes built from template literals, so “6 page website” was found by every test but never by the deployed app. It is now guarded in CI.
+```text
+http://localhost:3000
+```
 
-### Evaluation
+---
 
-`npm run eval` scores the engine (rules only; add `-- --ai` for AI + rules, `-- --verbose` to see every miss) on two labelled sets.
+## 11. Deployment – Vercel
 
-| Measure | `eval.json` (12, rules were tuned on it) | `heldout.json`, first run (22) | `heldout.json`, after fixes (22) |
-|---|---|---|---|
-| Unverified items shown as Confirmed | 0 of 62 | 0 of 101 | 0 of 108 |
-| Stated fields found (recall) | 45/45 | 86/97 (89%) | 93/97 (96%) |
-| Confirmed items that are right (precision) | 45/48 | 86/87 (99%) | 93/93 (100%) |
-| Trap phrases wrongly confirmed | n/a | 0/6 | 0/6 |
-| Vague terms flagged | 16/16 | 10/16 (63%) | 17/17 |
-| Missing decisions caught | 54/57 | 86/92 (93%) | 86/89 (97%) |
-| Contradictions caught / false alarms | 2/3 / 1 | 1/4 / 2 | 3/4 / 0 |
-| Project type right | n/a | 21/22 | 21/22 |
+BriefReady is deployed using Vercel.
 
-**How to read this honestly.**
-- `heldout.json` was labelled from the message text alone, before looking at what the engine returned. The **first-run column** is the fair number. The fixes in the last column were made *from* those failures, so that column is no longer held out and will flatter the engine.
-- Three gold labels in `heldout.json` were corrected after review (h08, h13, h14): by the product’s own rule a vague word (“simple”, “fast”, “nothing fancy”) makes a field *Unclear*, not *Missing*. All other labels are unchanged.
-- In `eval.json` the 3 “wrong” items are gaps in the original labels (e.g. e11 does ask for a registration form), and the 1 false alarm (e03: tight budget with payments and notifications) is debatable.
-- Still failing, on purpose: a bare “5000 is fine” with no currency or unit (h11), and a message written in Devanagari script (h22). The second now shows a warning in rules-only mode; the AI path is the answer.
-- All 34 messages were written by the team or its assistant. **Add 20–30 real, anonymised client messages to `data/heldout.json`** (same format) and report that first-run result; that is the number that will convince a reviewer.
-- The scope-creep guard is covered by unit tests, but it has not yet been scored on a labelled set of real client follow-up messages.
+### Deployment Steps
 
-## Privacy, security and responsible design
+1. Push the project to GitHub.
+2. Open the Vercel dashboard.
+3. Select Add New → Project.
+4. Import the BriefReady GitHub repository.
+5. Select Next.js as the framework.
+6. Configure the environment variables.
+7. Deploy the application.
+8. Wait for the deployment status to become Ready.
+9. Open the production URL and test the application.
 
-- No accounts and no database. The current session, including a locked scope, is kept only in the browser’s localStorage.
-- With an AI key set, the pasted text is sent to Google’s Gemini API for extraction. Users are told this on the page.
-- The API key stays on the server. Inputs are size-limited (8,000 characters) and rate-limited per IP (the real client address, not a spoofable header). A daily cap on AI calls (`AI_DAILY_LIMIT`) keeps a free key from being drained. The previous analysis sent to `/api/reply`, and anything restored from localStorage, is validated against a strict schema with size limits. Security headers and a Content-Security-Policy are set in production. Pasted text is treated as data, and the AI prompt tells the model to ignore instructions inside it.
-- Labels are shown as words as well as colours; highlights are keyboard-accessible.
-- Nothing is sent to the client automatically. The user reviews and edits everything, including the change-request note.
-- Voice notes and screenshots are sent to Google's Gemini API to be read and are not stored by BriefReady. On Google's free API tier, submitted content may be used to improve Google's products (check Google's current terms), so do not upload sensitive recordings.
+### Required Production Environment Variables
 
-## Known limitations
+Configure the following in:
 
-- Rules are tuned for English, with some Hinglish and Tamil-English words; other phrasings may be missed without the AI.
-- Contradiction detection covers common patterns only (e.g. a second budget written as a bare number with no unit is missed).
-- Messages in non-Latin scripts (Devanagari, Tamil script) need the AI key; rules-only mode warns when it sees one.
-- Very long conversations are cut at 8,000 characters.
-- The rate limiter is per server instance (best effort on serverless).
-- The scope guard compares a new message with items the rules engine found (features, page counts, deadline, budget, revisions, platform, deliverable, look and feel), so unusual requests can be missed. Brief fields typed in by hand are not used for the comparison.
-- “Lock scope” is saved only in this browser and stands in for the client’s sign-off until the client link is built.
-- Voice notes, chat screenshots and a client sharing link are not built yet (see the Round 3 plan).
-- Voice and screenshot reading needs the AI key and is limited to 3.5 MB per file (the server's request limit). Transcription of Tamil, Hindi or mixed speech can contain mistakes, which is why the user reviews the text before analysing. Timestamps come from the AI and are approximate. The upload is on the start screen only, not on the client reply tab.
+**Vercel → Project → Settings → Environment Variables**
 
-## Round 3 plan
+```env
+GEMINI_API_KEY
+UPSTASH_REDIS_REST_URL
+UPSTASH_REDIS_REST_TOKEN
+```
 
-1. **Client clarification link with scope sign-off:** a private, expiring link where the client answers the questions with no account; answers fill the brief with quoted evidence, and the client approves a locked, dated version. *(Planned.)*
-2. **Scope-creep guard:** paste any later client message; each request is labelled In scope, New work or Conflicts with agreed scope, and a change-request note is drafted. *(Built: basic version, see above.)*
-3. **Voice notes and chat screenshots:** speech-to-text and text recognition turn them into text that remembers its source, with every citation still verified. *(Planned.)*
+Add the required values without committing them to GitHub.
 
-## Disclosure of tools and AI assistance
+After changing environment variables, redeploy the application so the changes take effect.
 
-- Built with Next.js 16, React 19, TypeScript, Tailwind CSS, Zod, Vitest, tsx.
-- AI model at runtime: Google Gemini (`gemini-2.5-flash` by default), optional.
-- **AI coding assistance:** We used Claude (Anthropic), as permitted by the event rules, to help write parts of the code. The idea, design decisions, deployment, testing, user feedback and the improvements listed under Team contributions are our team's own work.
-- No templates or code from before the build window were used.
+### Live Application
 
-## Team contributions
+https://briefready-ten-sigma.vercel.app
+
+---
+
+## 12. Testing and Evaluation
+
+BriefReady uses automated tests and labelled evaluation datasets to measure the reliability of its requirement-analysis engine.
+
+### Automated Testing
+
+Latest test results:
+
+- **7 test files passed**
+- **96 automated tests passed**
+- **TypeScript typecheck passed**
+
+Tests cover:
+
+- Quote matching and verification.
+- Requirement classification.
+- Contradiction detection.
+- Exclusion handling.
+- Client reply processing.
+- Manual edit protection.
+- API input validation.
+- AI failure handling.
+- Rate limiting.
+- Scope-Creep Guard.
+- Client clarification functionality.
+
+### Commands
+
+Run the type checker:
+
+```bash
+npm run typecheck
+```
+
+Run automated tests:
+
+```bash
+npm test
+```
+
+Run evaluation:
+
+```bash
+npm run eval
+```
+
+Run the complete check:
+
+```bash
+npm run check
+```
+
+Build the application:
+
+```bash
+npm run build
+```
+
+Run production parity testing against a running local production server:
+
+```bash
+npm run parity -- http://localhost:3000
+```
+
+---
+
+## 13. Evaluation Results
+
+The latest rules-only evaluation results are:
+
+| Evaluation Metric | Result |
+|---|---:|
+| Unverified items incorrectly marked Confirmed | 0/108 |
+| Confirmed requirement recall | 93/97 (96%) |
+| Confirmed requirement precision | 93/93 (100%) |
+| Trap phrases wrongly confirmed | 0/6 |
+| Vague terms detected | 17/17 (100%) |
+| Missing decisions detected | 86/89 (97%) |
+| Fields wrongly classified as Missing | 3 |
+| Contradictions detected | 3/4 |
+| Contradiction false alarms | 0 |
+| Project-type classification | 21/22 |
+
+### Understanding the Results
+
+**Precision – 100%**
+
+All 93 items classified as confirmed in this evaluation were correct.
+
+**Recall – 96%**
+
+The engine identified 93 out of 97 stated requirements.
+
+**Vague-Term Detection – 100%**
+
+All 17 labelled vague terms were detected.
+
+**Missing-Decision Detection – 97%**
+
+The engine identified 86 out of 89 labelled missing decisions.
+
+**Unverified Confirmation – 0/108**
+
+No unverified items were incorrectly presented as Confirmed in the latest evaluation.
+
+**Important Evaluation Note:**
+
+These results come from the project's labelled evaluation datasets. The held-out dataset was used to identify errors and guide subsequent improvements. Therefore, the after-fixes results should not be presented as an untouched independent benchmark or as guaranteed real-world accuracy.
+
+The evaluation also does not establish the accuracy of multimedia extraction or Scope-Creep Guard on a large independent real-world dataset.
+
+---
+
+## 14. Privacy, Security and Responsible AI
+
+BriefReady follows several practices to protect user information and improve transparency.
+
+### API Security
+
+- Gemini API keys are kept on the server.
+- API inputs are validated.
+- Request-size limits are applied.
+- API requests are rate-limited.
+- Daily AI usage limits help prevent excessive API consumption.
+- Security headers and Content Security Policy are configured.
+
+### Data Handling
+
+- Client-link information is stored using Upstash Redis.
+- Client clarification links are designed to expire.
+- Users can stop or revoke links.
+- Voice recordings and screenshots are processed through Google's Gemini API.
+- BriefReady does not store uploaded audio or screenshots.
+- Client-link access is based on possession of the shareable link.
+
+### Responsible AI
+
+- AI-generated requirements are verified against original client messages.
+- Unsupported information is not accepted as Confirmed.
+- Users can review and correct extracted multimedia text.
+- Users control whether to send clarification messages.
+- Client approval is represented as an in-app record, not a certified legal signature.
+
+Users should avoid uploading sensitive client recordings or screenshots.
+
+---
+
+## 15. Known Limitations
+
+- Requirement rules are primarily tuned for English, with some Hinglish and Tamil-English expressions.
+- Unusual wording may require AI assistance.
+- Contradiction detection covers common patterns rather than every possible conflict.
+- Non-Latin scripts may require Gemini for better interpretation.
+- Very long messages are limited by the application's input-size restrictions.
+- Audio transcription may contain errors, especially with mixed languages.
+- Audio timestamps are approximate.
+- Multimedia extraction requires a Gemini API key.
+- Voice and screenshot uploads are limited to 3.5 MB per file.
+- Client clarification links use possession-based access rather than authenticated client accounts.
+- Existing client links display the brief snapshot created when the link was generated.
+- Client approval is an application-level confirmation, not a legally certified signature.
+- Scope-Creep Guard may miss unusual requests that are not recognised by the current comparison rules.
+- Scope-Creep Guard has not yet been evaluated on a large independently labelled real-client dataset.
+
+---
+
+## 16. Future Enhancements
+
+Potential improvements include:
+
+1. **Multilingual Support** – Improve support for regional and international languages.
+2. **Improved AI Accuracy** – Enhance requirement extraction and verification.
+3. **Advanced Project Templates** – Introduce more industry-specific checklists.
+4. **Team Collaboration** – Allow multiple team members to manage project briefs.
+5. **Project Tracking** – Add progress monitoring and milestone management.
+6. **Client Authentication** – Introduce stronger client identity verification.
+7. **Advanced Scope Management** – Improve change tracking and approval history.
+8. **Real-World Evaluation** – Expand testing using anonymised client messages and follow-up requests.
+
+---
+
+## 17. Disclosure of Tools and AI Assistance
+
+- Application framework: Next.js 16.
+- UI library: React 19.
+- Programming language: TypeScript.
+- Styling: Tailwind CSS.
+- AI model: Google Gemini (`gemini-2.5-flash` by default).
+- Validation: Zod.
+- Testing: Vitest.
+- Storage: Upstash Redis.
+- Deployment: Vercel.
+
+**AI Coding Assistance:**
+
+Claude (Anthropic) was used to assist with parts of the code development, as permitted by the hackathon rules.
+
+The project idea, design decisions, integration, testing, deployment, evaluation and improvements were developed and reviewed by the team.
+
+---
+
+## 18. Team Contributions
 
 | Member | Role | Contribution |
 |---|---|---|
-| Poojasri I S (Team Leader) | AI pipeline, deployment | Set up the GitHub repository, Gemini API integration and Vercel deployment; upgraded and merged the improved version; coordinated the team, the README and the Round 2 submission. |
-| Aadarshini S S | Verifier and rules engine | Reviewed and tested the quote verifier, rules engine and contradiction rules, and checked results with the automated tests and the evaluation script. |
-| Surya Prakash M | Frontend and design | Reviewed and tested the user interface on desktop and mobile, including the highlighting, brief editor, questions and client-reply screens, and checked keyboard accessibility. |
-| Amman Kumar D | Research, testing, documentation | Worked on the evaluation test sets and their honest reporting, user testing of the live link, and the Round 2 presentation. |
+| Poojasri I S | Team Leader | GitHub repository setup, Gemini API integration, Vercel deployment, application integration, project coordination and documentation. |
+| Aadarshini S S | Verifier and Rules Engine | Quote verification, requirement analysis, rules-engine testing and contradiction detection. |
+| Surya Prakash M | Frontend and Design | User interface development and testing, highlighting, brief editor, clarification screens and responsive design. |
+| Amman Kumar D | Research, Testing and Documentation | Evaluation datasets, testing, result analysis, user testing and presentation documentation. |
 
-_Each member can explain and demo their own part._
+Each team member should be able to explain and demonstrate their respective contributions.
+
+---
+
+## 19. Project Impact
+
+BriefReady aims to improve the way freelancers and clients begin and manage projects.
+
+### Key Benefits
+
+- Reduces communication gaps.
+- Identifies missing requirements early.
+- Encourages evidence-based decisions.
+- Simplifies client clarification.
+- Helps freelancers manage scope changes.
+- Creates a structured approval workflow.
+- Improves project planning and transparency.
+
+### Our Vision
+
+To make every project begin with clear requirements, shared expectations, and documented agreement.
+
+---
+
+## 20. Conclusion
+
+BriefReady transforms unclear client communication into structured and actionable project briefs.
+
+By combining AI-powered analysis, deterministic verification, multimedia extraction, intelligent clarification, and scope management, it helps freelancers make better decisions before and during project execution.
+
+Our Round 3 enhancements extend the platform from requirement clarification to a more complete project communication and scope-management workflow.
+
+> **BriefReady – Clear Requirements. Confident Decisions. Successful Projects.**
+
+---
+
+## Links
+
+**Live Application:**  
+https://briefready-ten-sigma.vercel.app
+
+**GitHub Repository:**  
+https://github.com/poojasrichezhian/briefReady
+
+**Hackathon:**  
+CodeElitePune
+
+**Team:**  
+Code Gods
