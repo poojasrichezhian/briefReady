@@ -24,6 +24,7 @@ Freelancers get project requests like *“Build a modern website quickly.”* Br
 9. **Clarity Score** (0–100) with a breakdown by scope, timeline, budget, content, look and sign-off.
 10. Export: copy as Markdown, download `.md`, or print / save as PDF.
 11. **Scope-creep guard** (Round 3): lock the agreed scope, then paste a later client message. Each request is labelled **In scope**, **New work**, **Conflicts with agreed scope** or **Needs detail**, quotes the client’s own words, and a polite change-request note is written for you to copy.
+12. **Voice notes and chat screenshots** (Round 3): upload a voice note or a chat screenshot; the AI writes it out as text (audio lines start with the time, e.g. `[0:42]`), you read and correct it, and the normal analysis runs on that text. The request card shows where the text came from.
 
 ## How it works
 
@@ -125,6 +126,7 @@ npm run parity -- http://localhost:3000   # in another: production parity (also 
 - The API key stays on the server. Inputs are size-limited (8,000 characters) and rate-limited per IP (the real client address, not a spoofable header). A daily cap on AI calls (`AI_DAILY_LIMIT`) keeps a free key from being drained. The previous analysis sent to `/api/reply`, and anything restored from localStorage, is validated against a strict schema with size limits. Security headers and a Content-Security-Policy are set in production. Pasted text is treated as data, and the AI prompt tells the model to ignore instructions inside it.
 - Labels are shown as words as well as colours; highlights are keyboard-accessible.
 - Nothing is sent to the client automatically. The user reviews and edits everything, including the change-request note.
+- Voice notes and screenshots are sent to Google's Gemini API to be read and are not stored by BriefReady. On Google's free API tier, submitted content may be used to improve Google's products (check Google's current terms), so do not upload sensitive recordings.
 
 ## Known limitations
 
@@ -136,6 +138,7 @@ npm run parity -- http://localhost:3000   # in another: production parity (also 
 - The scope guard compares a new message with items the rules engine found (features, page counts, deadline, budget, revisions, platform, deliverable, look and feel), so unusual requests can be missed. Brief fields typed in by hand are not used for the comparison.
 - “Lock scope” is saved only in this browser and stands in for the client’s sign-off until the client link is built.
 - Voice notes, chat screenshots and a client sharing link are not built yet (see the Round 3 plan).
+- Voice and screenshot reading needs the AI key and is limited to 3.5 MB per file (the server's request limit). Transcription of Tamil, Hindi or mixed speech can contain mistakes, which is why the user reviews the text before analysing. Timestamps come from the AI and are approximate. The upload is on the start screen only, not on the client reply tab.
 
 ## Round 3 plan
 
